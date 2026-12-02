@@ -13,7 +13,8 @@
 require_once __DIR__ . '/../config/conexion.php';
 
 // Listo los productos resolviendo los nombres de catalogo (genero, categoria, proveedor) y su estado.
-function listarProductos($pdo) {
+// Admite buscar por codigo/nombre/marca y filtrar por estado del producto.
+function listarProductos($pdo, $buscar = '', $estado = '') {
     $sql = "SELECT p.id_Producto, p.Codigo, p.Nombre, p.Marca, p.Precio_base,
                    ep.Nombre AS Estado, g.Nombre AS Genero, c.Nombre AS Categoria,
                    pr.Nombre AS Proveedor, p.id_Genero, p.id_Categoria, p.id_Proveedor
@@ -21,9 +22,25 @@ function listarProductos($pdo) {
             JOIN estado_producto ep ON ep.id_Estado_Prod = p.id_Estado_Prod
             JOIN genero g           ON g.id_Genero = p.id_Genero
             JOIN categoria c        ON c.id_Categoria = p.id_Categoria
-            JOIN proveedor pr       ON pr.id_Proveedor = p.id_Proveedor
-            ORDER BY p.Nombre";
-    return $pdo->query($sql)->fetchAll();
+            JOIN proveedor pr       ON pr.id_Proveedor = p.id_Proveedor";
+    $cond = [];
+    $params = [];
+    if (trim($buscar) !== '') {
+        $cond[] = "(p.Codigo LIKE :b1 OR p.Nombre LIKE :b2 OR p.Marca LIKE :b3)";
+        $like = '%' . trim($buscar) . '%';
+        $params[':b1'] = $like; $params[':b2'] = $like; $params[':b3'] = $like;
+    }
+    if ($estado !== '') {
+        $cond[] = "ep.Nombre = :estado";
+        $params[':estado'] = $estado;
+    }
+    if ($cond) {
+        $sql .= " WHERE " . implode(' AND ', $cond);
+    }
+    $sql .= " ORDER BY p.Nombre";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    return $stmt->fetchAll();
 }
 
 function buscarProducto($pdo, $id) {
@@ -218,6 +235,87 @@ function registrarDescuento($pdo, $datos) {
             ':fin'      => $datos['fecha_fin'],
             ':producto' => $idProducto,
         ]);
+}
+
+// Listo todos los descuentos de un producto (activos e inactivos) para gestionarlos.
+function listarDescuentosProducto($pdo, $idProducto) {
+    $stmt = $pdo->prepare("SELECT d.id_Descuento, d.id_Tipo_Desc, td.Nombre AS Tipo, d.Valor,
+                                  d.Fecha_inicio, d.Fecha_fin, ed.Nombre AS Estado
+                           FROM descuento d
+                           JOIN tipo_descuento td ON td.id_Tipo_Desc = d.id_Tipo_Desc
+                           JOIN estado_descuento ed ON ed.id_Estado_Desc = d.id_Estado_Desc
+                           WHERE d.id_Producto = :id
+                           ORDER BY d.Fecha_inicio DESC");
+    $stmt->execute([':id' => $idProducto]);
+    return $stmt->fetchAll();
+}
+
+function buscarDescuento($pdo, $idDescuento) {
+    $stmt = $pdo->prepare("SELECT * FROM descuento WHERE id_Descuento = :id");
+    $stmt->execute([':id' => $idDescuento]);
+    $fila = $stmt->fetch();
+    $stmt->closeCursor();
+    return $fila ?: null;
+}
+
+// Edito un descuento. Valido igual que al crear, pero no cuento al propio descuento al revisar si ya hay uno activo.
+function editarDescuento($pdo, $datos) {
+    $idDescuento = (int)$datos['id_Descuento'];
+    $actual = buscarDescuento($pdo, $idDescuento);
+    if (!$actual) {
+        throw new Exception('El descuento no existe');
+    }
+    $idProducto = (int)$actual['id_Producto'];
+    $producto = buscarProducto($pdo, $idProducto);
+
+    if (!fechaValidaStr($datos['fecha_inicio']) || !fechaValidaStr($datos['fecha_fin'])) {
+        throw new Exception('Las fechas no son válidas');
+    }
+    if ($datos['fecha_fin'] < $datos['fecha_inicio']) {
+        throw new Exception('La fecha de fin no puede ser anterior a la fecha de inicio');
+    }
+    $valor = (float)$datos['valor'];
+    $tipoNombre = tipoDescuentoNombre($pdo, (int)$datos['id_Tipo_Desc']);
+    if ($tipoNombre === 'Porcentaje') {
+        if ($valor >= 100) {
+            throw new Exception('El porcentaje de descuento debe ser menor a 100');
+        }
+    } else {
+        if ($valor >= (float)$producto['Precio_base']) {
+            throw new Exception('El valor del descuento no puede igualar ni superar el precio base');
+        }
+    }
+    // Si lo dejan Activo, reviso que no haya OTRO activo del mismo producto en el mismo rango
+    if (($datos['estado'] ?? '') === 'Activo') {
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM descuento d
+                               JOIN estado_descuento ed ON ed.id_Estado_Desc = d.id_Estado_Desc
+                               WHERE d.id_Producto = :prod AND d.id_Descuento <> :id AND ed.Nombre = 'Activo'");
+        $stmt->execute([':prod' => $idProducto, ':id' => $idDescuento]);
+        if ($stmt->fetchColumn() > 0) {
+            throw new Exception('El producto ya tiene otro descuento activo');
+        }
+    }
+
+    $pdo->prepare("UPDATE descuento SET id_Tipo_Desc = :tipo, Valor = :valor,
+                     Fecha_inicio = :ini, Fecha_fin = :fin,
+                     id_Estado_Desc = (SELECT id_Estado_Desc FROM estado_descuento WHERE Nombre = :estado)
+                   WHERE id_Descuento = :id")
+        ->execute([
+            ':tipo'   => $datos['id_Tipo_Desc'],
+            ':valor'  => $valor,
+            ':ini'    => $datos['fecha_inicio'],
+            ':fin'    => $datos['fecha_fin'],
+            ':estado' => ($datos['estado'] ?? 'Activo') === 'Inactivo' ? 'Inactivo' : 'Activo',
+            ':id'     => $idDescuento,
+        ]);
+}
+
+// Baja logica del descuento: lo dejo Inactivo (no lo borro).
+function desactivarDescuento($pdo, $idDescuento) {
+    $pdo->prepare("UPDATE descuento SET id_Estado_Desc =
+                     (SELECT id_Estado_Desc FROM estado_descuento WHERE Nombre = 'Inactivo')
+                   WHERE id_Descuento = :id")
+        ->execute([':id' => $idDescuento]);
 }
 
 function tipoDescuentoNombre($pdo, $idTipo) {

@@ -98,13 +98,14 @@ require __DIR__ . '/../includes/encabezado.php';
         </form>
     </div>
 
-    <!-- Registrar descuento -->
+    <!-- Descuentos -->
     <div class="card">
-        <div class="card-titulo">Registrar descuento</div>
+        <div class="card-titulo" id="desc-titulo">Registrar descuento</div>
         <form id="form-descuento" novalidate>
+            <input type="hidden" id="desc-id" value="" />
             <div class="form-campo">
                 <label class="form-label">Producto</label>
-                <select id="desc-producto" class="form-select"></select>
+                <select id="desc-producto" class="form-select" onchange="cargarDescuentos()"></select>
             </div>
             <div class="form-grid">
                 <div class="form-campo">
@@ -130,15 +131,39 @@ require __DIR__ . '/../includes/encabezado.php';
                 </div>
             </div>
             <div class="btn-grupo">
-                <button type="submit" class="btn-primario">Registrar descuento</button>
+                <button type="submit" class="btn-primario" id="desc-guardar">Registrar descuento</button>
+                <button type="button" class="btn-secundario oculto" id="desc-cancelar" onclick="cancelarDescuento()">Cancelar</button>
             </div>
         </form>
+        <hr class="separador" />
+        <div class="card-titulo">Descuentos del producto</div>
+        <div class="tabla-contenedor">
+            <table class="tabla">
+                <thead><tr><th>Tipo</th><th>Valor</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <tbody id="tabla-descuentos"><tr><td colspan="6" class="sin-datos">Elige un producto</td></tr></tbody>
+            </table>
+        </div>
     </div>
 </div>
 
 <!-- Catalogo -->
 <div class="card">
     <div class="card-titulo">Catálogo de productos</div>
+    <div class="form-grid" style="margin-bottom:16px;">
+        <div class="form-campo">
+            <label class="form-label">Buscar</label>
+            <input type="text" id="f-buscar" class="form-input" placeholder="Código, nombre o marca" oninput="cargarProductos()" />
+        </div>
+        <div class="form-campo">
+            <label class="form-label">Estado</label>
+            <select id="f-estado" class="form-select" onchange="cargarProductos()">
+                <option value="">Todos</option>
+                <option value="Disponible">Disponible</option>
+                <option value="Agotado">Agotado</option>
+                <option value="Descontinuado">Descontinuado</option>
+            </select>
+        </div>
+    </div>
     <div class="tabla-contenedor">
         <table class="tabla">
             <thead>
@@ -168,17 +193,14 @@ function badgeEstado(estado) {
 }
 
 async function cargarProductos() {
-    const r = await enviarAccion(API, { accion: 'listar' });
+    const buscar = document.getElementById('f-buscar').value;
+    const estado = document.getElementById('f-estado').value;
+    const r = await enviarAccion(API, { accion: 'listar', buscar, estado });
     const tbody = document.getElementById('tabla-productos');
     if (!r.ok) { tbody.innerHTML = '<tr><td colspan="9" class="sin-datos">Error al cargar</td></tr>'; return; }
     productosCache = r.datos;
 
-    // Reutilizo la misma lista de productos para llenar los selectores de precio y de descuento
-    const opciones = r.datos.map(p => `<option value="${p.id_Producto}">${esc(p.Nombre)} (${esc(p.Codigo)})</option>`).join('');
-    document.getElementById('precio-producto').innerHTML = '<option value="">Seleccionar...</option>' + opciones;
-    document.getElementById('desc-producto').innerHTML = '<option value="">Seleccionar...</option>' + opciones;
-
-    if (r.datos.length === 0) { tbody.innerHTML = '<tr><td colspan="9" class="sin-datos">Sin productos</td></tr>'; return; }
+    if (r.datos.length === 0) { tbody.innerHTML = '<tr><td colspan="9" class="sin-datos">Sin resultados</td></tr>'; return; }
 
     tbody.innerHTML = r.datos.map(p => {
         let acciones = `<button class="btn-tabla" onclick="editar(${p.id_Producto})">Editar</button>`;
@@ -279,18 +301,84 @@ document.getElementById('form-descuento').addEventListener('submit', async funct
         fecha_inicio: document.getElementById('desc-inicio').value,
         fecha_fin: document.getElementById('desc-fin').value,
     };
-    const error = primerError([
-        { condicion: esRequerido(datos.id_Producto), mensaje: 'Debe seleccionar un producto' },
+    const idDesc = document.getElementById('desc-id').value;
+    const editando = idDesc !== '';
+
+    const reglas = [
         { condicion: esRequerido(datos.id_Tipo_Desc), mensaje: 'Debe seleccionar el tipo de descuento' },
         { condicion: esMayorQueCero(datos.valor), mensaje: 'El valor debe ser mayor a cero' },
         { condicion: esFechaValida(datos.fecha_inicio), mensaje: 'La fecha de inicio no es válida' },
         { condicion: esFechaValida(datos.fecha_fin), mensaje: 'La fecha de fin no es válida' },
         { condicion: datos.fecha_fin >= datos.fecha_inicio, mensaje: 'La fecha de fin no puede ser anterior a la de inicio' },
-    ]);
+    ];
+    if (!editando) reglas.unshift({ condicion: esRequerido(datos.id_Producto), mensaje: 'Debe seleccionar un producto' });
+    const error = primerError(reglas);
     if (error) { alertaError(error); return; }
-    const r = await enviarAccion(API, datos);
-    if (r.ok) { notificarExito(r.mensaje); this.reset(); } else { alertaError(r.mensaje); }
+
+    let envio;
+    if (editando) {
+        envio = { accion: 'editar_descuento', id_Descuento: idDesc, id_Tipo_Desc: datos.id_Tipo_Desc,
+                  valor: datos.valor, fecha_inicio: datos.fecha_inicio, fecha_fin: datos.fecha_fin, estado: 'Activo' };
+    } else {
+        envio = { accion: 'registrar_descuento', ...datos };
+    }
+    const r = await enviarAccion(API, envio);
+    if (r.ok) { notificarExito(r.mensaje); cancelarDescuento(); cargarDescuentos(); cargarProductos(); }
+    else { alertaError(r.mensaje); }
 });
+
+async function cargarDescuentos() {
+    const id = document.getElementById('desc-producto').value;
+    const tbody = document.getElementById('tabla-descuentos');
+    if (!id) { tbody.innerHTML = '<tr><td colspan="6" class="sin-datos">Elige un producto</td></tr>'; return; }
+    const r = await enviarAccion(API, { accion: 'listar_descuentos', id_Producto: id });
+    if (!r.ok) { tbody.innerHTML = `<tr><td colspan="6" class="sin-datos">${esc(r.mensaje||'Error')}</td></tr>`; return; }
+    if (r.datos.length === 0) { tbody.innerHTML = '<tr><td colspan="6" class="sin-datos">Este producto no tiene descuentos</td></tr>'; return; }
+    tbody.innerHTML = r.datos.map(d => {
+        const badge = d.Estado === 'Activo' ? '<span class="badge badge-activo">Activo</span>' : '<span class="badge badge-inactivo">Inactivo</span>';
+        let acc = `<button class="btn-tabla" onclick="editarDescuento(${d.id_Descuento})">Editar</button>`;
+        if (d.Estado === 'Activo') acc += ` <button class="btn-tabla-peligro" onclick="desactivarDescuento(${d.id_Descuento})">Desactivar</button>`;
+        return `<tr><td>${esc(d.Tipo)}</td><td>${esc(d.Valor)}</td><td>${esc(d.Fecha_inicio)}</td><td>${esc(d.Fecha_fin)}</td><td>${badge}</td><td><div class="acciones">${acc}</div></td></tr>`;
+    }).join('');
+}
+
+async function editarDescuento(id) {
+    const r = await enviarAccion(API, { accion: 'obtener_descuento', id });
+    if (!r.ok) { alertaError(r.mensaje); return; }
+    const d = r.datos;
+    document.getElementById('desc-id').value = d.id_Descuento;
+    document.getElementById('desc-tipo').value = d.id_Tipo_Desc;
+    document.getElementById('desc-valor').value = d.Valor;
+    document.getElementById('desc-inicio').value = d.Fecha_inicio;
+    document.getElementById('desc-fin').value = d.Fecha_fin;
+    document.getElementById('desc-titulo').textContent = 'Editar descuento';
+    document.getElementById('desc-guardar').textContent = 'Guardar cambios';
+    document.getElementById('desc-cancelar').classList.remove('oculto');
+}
+
+function cancelarDescuento() {
+    document.getElementById('form-descuento').reset();
+    document.getElementById('desc-id').value = '';
+    document.getElementById('desc-titulo').textContent = 'Registrar descuento';
+    document.getElementById('desc-guardar').textContent = 'Registrar descuento';
+    document.getElementById('desc-cancelar').classList.add('oculto');
+}
+
+async function desactivarDescuento(id) {
+    const ok = await confirmar('¿Desactivar este descuento?');
+    if (!ok) return;
+    const r = await enviarAccion(API, { accion: 'desactivar_descuento', id });
+    if (r.ok) { notificarExito(r.mensaje); cargarDescuentos(); } else { alertaError(r.mensaje); }
+}
+
+// Lleno los selectores de precio y descuento con la lista completa (sin el filtro del buscador)
+async function cargarSelectores() {
+    const r = await enviarAccion(API, { accion: 'listar' });
+    if (!r.ok) return;
+    const opciones = r.datos.map(p => `<option value="${p.id_Producto}">${esc(p.Nombre)} (${esc(p.Codigo)})</option>`).join('');
+    document.getElementById('precio-producto').innerHTML = '<option value="">Seleccionar...</option>' + opciones;
+    document.getElementById('desc-producto').innerHTML = '<option value="">Seleccionar...</option>' + opciones;
+}
 
 async function marcarAgotado(id) {
     const ok = await confirmar('¿Marcar este producto como agotado?');
@@ -303,10 +391,11 @@ async function descontinuar(id) {
     const ok = await confirmar('Descontinuar es permanente: el producto no podrá volver a venderse y se elimina su descuento activo. ¿Continuar?', 'Descontinuar producto');
     if (!ok) return;
     const r = await enviarAccion(API, { accion: 'descontinuar', id });
-    if (r.ok) { notificarExito(r.mensaje); cargarProductos(); } else { alertaError(r.mensaje); }
+    if (r.ok) { notificarExito(r.mensaje); cargarProductos(); cargarSelectores(); } else { alertaError(r.mensaje); }
 }
 
 cargarProductos();
+cargarSelectores();
 </script>
 
 <?php require __DIR__ . '/../includes/pie.php'; ?>

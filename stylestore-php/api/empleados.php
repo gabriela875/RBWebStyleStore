@@ -23,7 +23,9 @@ try {
     switch ($accion) {
 
         case 'listar':
-            echo json_encode(['ok' => true, 'datos' => listarEmpleados($pdo)]);
+            $buscar = trim($_POST['buscar'] ?? $_GET['buscar'] ?? '');
+            $estado = trim($_POST['estado'] ?? $_GET['estado'] ?? '');
+            echo json_encode(['ok' => true, 'datos' => listarEmpleados($pdo, $buscar, $estado)]);
             break;
 
         case 'obtener':

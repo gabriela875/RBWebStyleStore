@@ -13,17 +13,33 @@
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/auth.php'; // para desbloquearCuenta()
 
-// Listo los empleados resolviendo su cargo y sus estados.
-function listarEmpleados($pdo) {
+// Listo los empleados resolviendo su cargo y sus estados. Admite buscar y filtrar por estado.
+function listarEmpleados($pdo, $buscar = '', $estado = '') {
     $sql = "SELECT e.id_Empleado, e.Num_Documento, e.Nombre, e.Apellido, e.Correo, e.Usuario,
                    e.Intentos_fallidos, c.Tipo AS Cargo,
                    ee.Nombre AS EstadoEmpleado, eb.Nombre AS EstadoBloqueo
             FROM empleados e
             JOIN cargo c            ON c.id_Cargo = e.id_Cargo
             JOIN estado_empleado ee ON ee.id_Estado_Emp = e.id_Estado_Emp
-            JOIN estado_bloqueo eb  ON eb.id_Estado_Bloq = e.id_Estado_Bloq
-            ORDER BY e.Apellido";
-    return $pdo->query($sql)->fetchAll();
+            JOIN estado_bloqueo eb  ON eb.id_Estado_Bloq = e.id_Estado_Bloq";
+    $cond = [];
+    $params = [];
+    if (trim($buscar) !== '') {
+        $cond[] = "(e.Nombre LIKE :b1 OR e.Apellido LIKE :b2 OR e.Usuario LIKE :b3 OR e.Num_Documento LIKE :b4)";
+        $like = '%' . trim($buscar) . '%';
+        $params[':b1'] = $like; $params[':b2'] = $like; $params[':b3'] = $like; $params[':b4'] = $like;
+    }
+    if ($estado !== '') {
+        $cond[] = "ee.Nombre = :estado";
+        $params[':estado'] = $estado;
+    }
+    if ($cond) {
+        $sql .= " WHERE " . implode(' AND ', $cond);
+    }
+    $sql .= " ORDER BY e.Apellido";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    return $stmt->fetchAll();
 }
 
 // Busco un empleado por id para cargar el formulario de edicion.

@@ -33,7 +33,9 @@ try {
     switch ($accion) {
 
         case 'listar':
-            echo json_encode(['ok' => true, 'datos' => listarProductos($pdo)]);
+            $buscar = trim($_POST['buscar'] ?? $_GET['buscar'] ?? '');
+            $estadoF = trim($_POST['estado'] ?? $_GET['estado'] ?? '');
+            echo json_encode(['ok' => true, 'datos' => listarProductos($pdo, $buscar, $estadoF)]);
             break;
 
         case 'obtener':
@@ -113,6 +115,43 @@ try {
             if ($error) { echo json_encode(['ok' => false, 'mensaje' => $error]); break; }
             registrarDescuento($pdo, $datos);
             echo json_encode(['ok' => true, 'mensaje' => 'Descuento registrado correctamente']);
+            break;
+
+        case 'listar_descuentos':
+            echo json_encode(['ok' => true, 'datos' => listarDescuentosProducto($pdo, (int)($_POST['id_Producto'] ?? 0))]);
+            break;
+
+        case 'obtener_descuento':
+            $d = buscarDescuento($pdo, (int)($_POST['id'] ?? 0));
+            echo $d
+                ? json_encode(['ok' => true, 'datos' => $d])
+                : json_encode(['ok' => false, 'mensaje' => 'Descuento no encontrado']);
+            break;
+
+        case 'editar_descuento':
+            $datos = [
+                'id_Descuento' => (int)($_POST['id_Descuento'] ?? 0),
+                'id_Tipo_Desc' => (int)($_POST['id_Tipo_Desc'] ?? 0),
+                'valor'        => $_POST['valor'] ?? '',
+                'fecha_inicio' => trim($_POST['fecha_inicio'] ?? ''),
+                'fecha_fin'    => trim($_POST['fecha_fin'] ?? ''),
+                'estado'       => trim($_POST['estado'] ?? 'Activo'),
+            ];
+            $error = primerError([
+                ['condicion' => $datos['id_Descuento'] > 0,    'mensaje' => 'Descuento no válido'],
+                ['condicion' => $datos['id_Tipo_Desc'] > 0,    'mensaje' => 'Debe seleccionar el tipo de descuento'],
+                ['condicion' => mayorQueCero($datos['valor']), 'mensaje' => 'El valor del descuento debe ser mayor a cero'],
+                ['condicion' => fechaValida($datos['fecha_inicio']), 'mensaje' => 'La fecha de inicio no es válida'],
+                ['condicion' => fechaValida($datos['fecha_fin']),    'mensaje' => 'La fecha de fin no es válida'],
+            ]);
+            if ($error) { echo json_encode(['ok' => false, 'mensaje' => $error]); break; }
+            editarDescuento($pdo, $datos);
+            echo json_encode(['ok' => true, 'mensaje' => 'Descuento actualizado correctamente']);
+            break;
+
+        case 'desactivar_descuento':
+            desactivarDescuento($pdo, (int)($_POST['id'] ?? 0));
+            echo json_encode(['ok' => true, 'mensaje' => 'Descuento desactivado correctamente']);
             break;
 
         default:

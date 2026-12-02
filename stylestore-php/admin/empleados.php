@@ -74,6 +74,20 @@ require __DIR__ . '/../includes/encabezado.php';
     <!-- Tabla -->
     <div class="card">
         <div class="card-titulo">Personal registrado</div>
+        <div class="form-grid" style="margin-bottom:16px;">
+            <div class="form-campo">
+                <label class="form-label">Buscar</label>
+                <input type="text" id="f-buscar" class="form-input" placeholder="Nombre, usuario o documento" oninput="cargarEmpleados()" />
+            </div>
+            <div class="form-campo">
+                <label class="form-label">Estado</label>
+                <select id="f-estado" class="form-select" onchange="cargarEmpleados()">
+                    <option value="">Todos</option>
+                    <option value="Activo">Activo</option>
+                    <option value="Inactivo">Inactivo</option>
+                </select>
+            </div>
+        </div>
         <div class="tabla-contenedor">
             <table class="tabla">
                 <thead>
@@ -95,7 +109,9 @@ require __DIR__ . '/../includes/encabezado.php';
 const API = '<?= $base ?>/api/empleados.php';
 
 async function cargarEmpleados() {
-    const r = await enviarAccion(API, { accion: 'listar' });
+    const buscar = document.getElementById('f-buscar').value;
+    const estado = document.getElementById('f-estado').value;
+    const r = await enviarAccion(API, { accion: 'listar', buscar, estado });
     const tbody = document.getElementById('tabla-empleados');
     if (!r.ok) { tbody.innerHTML = '<tr><td colspan="8" class="sin-datos">Error al cargar</td></tr>'; return; }
     if (r.datos.length === 0) { tbody.innerHTML = '<tr><td colspan="8" class="sin-datos">Sin empleados</td></tr>'; return; }

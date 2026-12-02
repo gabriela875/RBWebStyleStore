@@ -11,14 +11,22 @@
 
 require_once __DIR__ . '/../config/conexion.php';
 
-// Listo los clientes resolviendo el nombre de su tipo de documento.
-function listarClientes($pdo) {
+// Listo los clientes resolviendo el nombre de su tipo de documento. Admite buscar por nombre o documento.
+function listarClientes($pdo, $buscar = '') {
     $sql = "SELECT c.id_Cliente, c.Num_Documento, c.Nombre, c.Apellido, c.Correo,
                    c.id_Tipo_Doc, td.Nombre AS TipoDocumento
             FROM clientes c
-            JOIN tipo_documento td ON td.id_Tipo_Doc = c.id_Tipo_Doc
-            ORDER BY c.Apellido";
-    return $pdo->query($sql)->fetchAll();
+            JOIN tipo_documento td ON td.id_Tipo_Doc = c.id_Tipo_Doc";
+    $params = [];
+    if (trim($buscar) !== '') {
+        $sql .= " WHERE c.Nombre LIKE :b1 OR c.Apellido LIKE :b2 OR c.Num_Documento LIKE :b3";
+        $like = '%' . trim($buscar) . '%';
+        $params[':b1'] = $like; $params[':b2'] = $like; $params[':b3'] = $like;
+    }
+    $sql .= " ORDER BY c.Apellido";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    return $stmt->fetchAll();
 }
 
 function buscarCliente($pdo, $id) {

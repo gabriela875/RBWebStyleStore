@@ -23,7 +23,12 @@ try {
     switch ($accion) {
 
         case 'listar':
-            echo json_encode(['ok' => true, 'datos' => listarClientes($pdo)]);
+            $buscar = trim($_POST['buscar'] ?? $_GET['buscar'] ?? '');
+            echo json_encode(['ok' => true, 'datos' => listarClientes($pdo, $buscar)]);
+            break;
+
+        case 'tipos_documento':
+            echo json_encode(['ok' => true, 'datos' => listarTiposDocumento($pdo)]);
             break;
 
         case 'obtener':
@@ -31,6 +36,26 @@ try {
             echo $c
                 ? json_encode(['ok' => true, 'datos' => $c])
                 : json_encode(['ok' => false, 'mensaje' => 'Cliente no encontrado']);
+            break;
+
+        case 'crear':
+            $datos = [
+                'id_Tipo_Doc' => (int)($_POST['id_Tipo_Doc'] ?? 0),
+                'documento'   => trim($_POST['documento'] ?? ''),
+                'nombre'      => trim($_POST['nombre'] ?? ''),
+                'apellido'    => trim($_POST['apellido'] ?? ''),
+                'correo'      => trim($_POST['correo'] ?? ''),
+            ];
+            $error = primerError([
+                ['condicion' => $datos['id_Tipo_Doc'] > 0,                                        'mensaje' => 'Debe seleccionar el tipo de documento'],
+                ['condicion' => requerido($datos['documento']) && soloNumeros($datos['documento']),'mensaje' => 'El documento solo puede contener números'],
+                ['condicion' => requerido($datos['nombre']) && soloLetras($datos['nombre']),       'mensaje' => 'El nombre solo puede contener letras'],
+                ['condicion' => requerido($datos['apellido']) && soloLetras($datos['apellido']),   'mensaje' => 'El apellido solo puede contener letras'],
+                ['condicion' => $datos['correo'] === '' || emailValido($datos['correo']),          'mensaje' => 'El correo no tiene un formato válido'],
+            ]);
+            if ($error) { echo json_encode(['ok' => false, 'mensaje' => $error]); break; }
+            registrarCliente($pdo, $datos);
+            echo json_encode(['ok' => true, 'mensaje' => 'Cliente registrado correctamente']);
             break;
 
         case 'editar':
