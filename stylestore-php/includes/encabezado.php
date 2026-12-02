@@ -37,6 +37,9 @@ $menus = [
         ['seccion', 'Reportes'],
         ['Reportes',            $base . '/admin/reportes.php',     'reportes'],
         ['Consultas',           $base . '/admin/consultas.php',    'consultas'],
+        ['seccion', 'Administración'],
+        ['Catálogos',           $base . '/admin/catalogos.php',    'catalogos'],
+        ['Operaciones',         $base . '/admin/operaciones.php',  'operaciones'],
     ],
     'Vendedor' => [
         ['seccion', 'Operaciones'],
