@@ -1,12 +1,19 @@
 <?php
-// Inventario: consulta de stock por producto y ajustes manuales.
-// Tambien expone funciones de stock que usan ventas y entradas de mercancia.
-// Traducido de InventarioService.java / InventarioRepository.java.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Aqui consulto el stock por producto y hago los ajustes manuales.
+// Tambien dejo las funciones de stock que reutilizo desde ventas y entradas de mercancia.
 
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/productos.php'; // para buscarEstadoProductoId / nombreEstadoProducto
 
-// Lista las combinaciones (talla/color) de un producto, con stock disponible calculado.
+// Listo las combinaciones talla/color del producto y calculo el disponible como stock menos reservado.
 function listarInventarioPorProducto($pdo, $idProducto) {
     $sql = "SELECT i.id_Inventario, t.Nombre AS Talla, co.Nombre AS Color,
                    i.Stock, i.Stock_Reservado,
@@ -29,7 +36,6 @@ function buscarInventarioPorId($pdo, $idInventario) {
     return $fila ?: null;
 }
 
-// Busca una combinacion exacta producto/talla/color (o null)
 function buscarCombinacion($pdo, $idProducto, $idTalla, $idColor) {
     $stmt = $pdo->prepare("SELECT * FROM inventario
                            WHERE id_Producto = :p AND id_Talla = :t AND id_Color = :c");
@@ -45,7 +51,7 @@ function colores($pdo) { return $pdo->query("SELECT id_Color, Nombre FROM color 
 
 // --- Reglas de stock (reutilizadas por ventas y entradas) ---
 
-// Reserva stock al agregar un producto a una venta pendiente.
+// Reservo stock cuando agrego un producto a una venta pendiente.
 function reservarStock($pdo, $idInventario, $cantidad) {
     $inv = buscarInventarioPorId($pdo, $idInventario);
     if (!$inv) {
@@ -59,7 +65,7 @@ function reservarStock($pdo, $idInventario, $cantidad) {
         ->execute([':c' => $cantidad, ':id' => $idInventario]);
 }
 
-// Libera stock reservado (al quitar de una venta o anularla). No deja el reservado negativo.
+// Libero stock reservado al quitar de una venta o anularla; cuido que el reservado no quede negativo.
 function liberarStock($pdo, $idInventario, $cantidad) {
     $inv = buscarInventarioPorId($pdo, $idInventario);
     $nuevo = max(0, $inv['Stock_Reservado'] - $cantidad);
@@ -67,16 +73,17 @@ function liberarStock($pdo, $idInventario, $cantidad) {
         ->execute([':r' => $nuevo, ':id' => $idInventario]);
 }
 
-// Descuenta stock definitivamente al completar una venta (baja total y reservado).
+// Descuento el stock en firme al completar una venta, bajando el total y el reservado.
+// Uso dos marcadores distintos (:c1 y :c2) porque PDO no permite repetir el mismo en una consulta.
 function descontarStock($pdo, $idInventario, $cantidad) {
     $inv = buscarInventarioPorId($pdo, $idInventario);
-    $pdo->prepare("UPDATE inventario SET Stock = Stock - :c, Stock_Reservado = Stock_Reservado - :c
+    $pdo->prepare("UPDATE inventario SET Stock = Stock - :c1, Stock_Reservado = Stock_Reservado - :c2
                    WHERE id_Inventario = :id")
-        ->execute([':c' => $cantidad, ':id' => $idInventario]);
+        ->execute([':c1' => $cantidad, ':c2' => $cantidad, ':id' => $idInventario]);
     verificarEstadoAgotado($pdo, $inv['id_Producto']);
 }
 
-// Repone stock (al anular una venta ya completada no aplica; se usa para reponer total).
+// Repongo stock al total; no lo uso al anular una venta ya completada.
 function reponerStock($pdo, $idInventario, $cantidad) {
     $inv = buscarInventarioPorId($pdo, $idInventario);
     $pdo->prepare("UPDATE inventario SET Stock = Stock + :c WHERE id_Inventario = :id")
@@ -84,8 +91,7 @@ function reponerStock($pdo, $idInventario, $cantidad) {
     verificarEstadoAgotado($pdo, $inv['id_Producto']);
 }
 
-// Suma stock a una combinacion; si no existe, la crea (usado por entrada de mercancia).
-// Devuelve el id_Inventario afectado.
+// Al entrar mercancia sumo stock a la combinacion y, si no existe todavia, la creo.
 function sumarOCrearStock($pdo, $idProducto, $idTalla, $idColor, $cantidad) {
     $inv = buscarCombinacion($pdo, $idProducto, $idTalla, $idColor);
     if ($inv) {
@@ -102,10 +108,9 @@ function sumarOCrearStock($pdo, $idProducto, $idTalla, $idColor, $cantidad) {
     return $id;
 }
 
-// Actualiza el estado del producto: Agotado si todas sus combinaciones tienen disponible 0;
-// Disponible si hay alguna con disponible > 0. No toca productos Descontinuados.
-// Se hace con UNA sola consulta (sin SELECT intermedios) para no dejar cursores abiertos
-// dentro de las transacciones de ventas/entradas.
+// Pongo el producto en Agotado si ninguna combinacion tiene disponible, y en Disponible si alguna si;
+// a los Descontinuados no los toco. Lo hago en una sola consulta para no dejar cursores abiertos
+// dentro de las transacciones de ventas y entradas.
 function verificarEstadoAgotado($pdo, $idProducto) {
     $sql = "UPDATE producto p
             SET p.id_Estado_Prod = (
@@ -124,8 +129,8 @@ function verificarEstadoAgotado($pdo, $idProducto) {
     $stmt->closeCursor();
 }
 
-// Registra un ajuste manual de inventario (solo el Administrador).
-// No deja el stock negativo ni por debajo de lo reservado.
+// Registro un ajuste manual de inventario, que solo hace el Administrador;
+// no dejo el stock en negativo ni por debajo de lo que ya esta reservado.
 function registrarAjuste($pdo, $idInventario, $cantidadAjustada, $motivo, $idEmpleado) {
     $inv = buscarInventarioPorId($pdo, $idInventario);
     if (!$inv) {

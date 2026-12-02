@@ -1,5 +1,14 @@
 @charset "UTF-8";
 
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+
 /* Variables de la paleta (por si esta hoja se usa sin estilos.css) */
 :root {
   --principal:     #C43670;

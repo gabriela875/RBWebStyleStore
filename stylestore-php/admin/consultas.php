@@ -1,5 +1,13 @@
 <?php
-// Consultas del Administrador: todas las ventas, anulaciones, vencidas y entradas.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Consultas del Administrador: aqui veo todas las ventas, anulaciones, vencidas y entradas.
 require_once __DIR__ . '/../includes/proteger.php';
 protegerPagina('Administrador');
 

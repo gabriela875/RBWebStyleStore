@@ -37,3 +37,33 @@ Estas reglas aplican SIEMPRE al código de la carpeta `stylestore-php/`.
 
 ## Documentación para sustentación
 - Al terminar cada módulo, agregar a `docs/GUIA_CODIGO.md` una explicación en lenguaje simple de qué hace cada archivo y cómo se conectan (página → función → api).
+
+## Encabezado de integrantes
+Todo archivo PHP/JS/CSS/SQL de `stylestore-php/` (NO en `libs/`) lleva este encabezado al inicio
+(en PHP, justo después de `<?php`; en archivos que empiezan con HTML, en un bloque `<?php ... ?>`
+al inicio; en CSS, después de `@charset`; en SQL, con `--`):
+
+```
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+```
+
+## Reglas de comentarios
+- Comentar lo mínimo: solo una regla de negocio o algo no obvio del proyecto. Nada de comentarios
+  que describan lo evidente ("// recorre la lista", "// devuelve el resultado").
+- En primera persona, como lo escribiríamos nosotros ("// Reviso que el documento no esté
+  registrado antes de insertar"). No usar tercera persona ni lenguaje de manual.
+- Nunca mencionar herramientas ni a uno mismo: nada de "Kiro", "IA", "asistente", "generado por",
+  ni "Traducido de ...java", ni referencias a Java o JSF.
+
+## Reglas de base de datos
+- Nunca repetir un marcador con nombre en una misma consulta (con PDO y
+  `EMULATE_PREPARES=false` no está permitido). Si un valor se usa dos veces, usar dos marcadores.
+- Cuando `MODO_DESARROLLO` sea true, los errores de BD devuelven el mensaje real de PDO en el JSON
+  y se registran con `error_log`.

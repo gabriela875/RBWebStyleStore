@@ -1,5 +1,13 @@
 <?php
-// Pagina de gestion de productos (CRUD + precio + descuentos). Solo Administrador.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Pagina donde gestiono productos: CRUD, precio y descuentos; solo entra el Administrador.
 require_once __DIR__ . '/../includes/proteger.php';
 require_once __DIR__ . '/../funciones/productos.php';
 protegerPagina('Administrador');
@@ -165,7 +173,7 @@ async function cargarProductos() {
     if (!r.ok) { tbody.innerHTML = '<tr><td colspan="9" class="sin-datos">Error al cargar</td></tr>'; return; }
     productosCache = r.datos;
 
-    // Rellenar selectores de precio y descuento (solo no descontinuados tienen sentido)
+    // Reutilizo la misma lista de productos para llenar los selectores de precio y de descuento
     const opciones = r.datos.map(p => `<option value="${p.id_Producto}">${esc(p.Nombre)} (${esc(p.Codigo)})</option>`).join('');
     document.getElementById('precio-producto').innerHTML = '<option value="">Seleccionar...</option>' + opciones;
     document.getElementById('desc-producto').innerHTML = '<option value="">Seleccionar...</option>' + opciones;
@@ -178,8 +186,7 @@ async function cargarProductos() {
             acciones += ` <button class="btn-tabla-peligro" onclick="marcarAgotado(${p.id_Producto})">Marcar agotado</button>`;
         if (p.Estado !== 'Descontinuado')
             acciones += ` <button class="btn-tabla-peligro" onclick="descontinuar(${p.id_Producto})">Descontinuar</button>`;
-        if (p.Estado === 'Descontinuado')
-            acciones += ` <button class="btn-tabla-peligro" onclick="eliminar(${p.id_Producto})">Eliminar</button>`;
+
 
         return `<tr>
             <td>${esc(p.Codigo)}</td>
@@ -195,7 +202,7 @@ async function cargarProductos() {
     }).join('');
 }
 
-// Crear / editar producto
+// Uso el mismo formulario para crear y editar, segun si hay id cargado
 document.getElementById('form-producto').addEventListener('submit', async function (e) {
     e.preventDefault();
     const f = this;
@@ -234,7 +241,7 @@ async function editar(id) {
     document.getElementById('form-titulo').textContent = 'Editar producto';
     document.getElementById('btn-guardar').textContent = 'Guardar cambios';
     document.getElementById('btn-cancelar').classList.remove('oculto');
-    document.getElementById('campo-precio').classList.add('oculto'); // el precio se cambia en su seccion
+    document.getElementById('campo-precio').classList.add('oculto'); // al editar no toco el precio, eso lo hago en su propia seccion
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -296,13 +303,6 @@ async function descontinuar(id) {
     const ok = await confirmar('Descontinuar es permanente: el producto no podrá volver a venderse y se elimina su descuento activo. ¿Continuar?', 'Descontinuar producto');
     if (!ok) return;
     const r = await enviarAccion(API, { accion: 'descontinuar', id });
-    if (r.ok) { notificarExito(r.mensaje); cargarProductos(); } else { alertaError(r.mensaje); }
-}
-
-async function eliminar(id) {
-    const ok = await confirmar('¿Eliminar definitivamente este producto descontinuado?', 'Eliminar producto');
-    if (!ok) return;
-    const r = await enviarAccion(API, { accion: 'eliminar', id });
     if (r.ok) { notificarExito(r.mensaje); cargarProductos(); } else { alertaError(r.mensaje); }
 }
 

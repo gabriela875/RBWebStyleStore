@@ -1,7 +1,16 @@
-// Envoltorio de notificaciones. Usa SweetAlert2 y Toastify.
-// Nunca se usa alert() en el proyecto.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
 
-// Mensaje corto de exito (esquina)
+// Envuelvo las notificaciones con SweetAlert2 y Toastify.
+// En este proyecto nunca uso el alert() del navegador.
+
+// Mensaje corto de exito, tipo toast en la esquina
 function notificarExito(mensaje) {
   Toastify({
     text: mensaje,
@@ -12,7 +21,7 @@ function notificarExito(mensaje) {
   }).showToast();
 }
 
-// Mensaje corto de error (esquina)
+// Mensaje corto de error, tipo toast en la esquina
 function notificarError(mensaje) {
   Toastify({
     text: mensaje,
@@ -23,17 +32,17 @@ function notificarError(mensaje) {
   }).showToast();
 }
 
-// Alerta de error con detalle (ventana central)
+// Alerta de error con detalle, en una ventana central
 function alertaError(mensaje) {
   Swal.fire({ icon: 'error', title: 'Error', text: mensaje, confirmButtonColor: '#C43670' });
 }
 
-// Alerta de exito (ventana central)
+// Alerta de exito, en una ventana central
 function alertaExito(mensaje) {
   Swal.fire({ icon: 'success', title: 'Listo', text: mensaje, confirmButtonColor: '#C43670' });
 }
 
-// Dialogo de confirmacion. Devuelve una promesa que resuelve true/false.
+// Muestro un dialogo de confirmacion y devuelvo una promesa que resuelve true o false.
 async function confirmar(mensaje, titulo = '¿Está seguro?') {
   const r = await Swal.fire({
     title: titulo,
@@ -48,7 +57,7 @@ async function confirmar(mensaje, titulo = '¿Está seguro?') {
   return r.isConfirmed;
 }
 
-// Pide un texto (p. ej. motivo de anulacion). Devuelve el texto o null si se cancela.
+// Pido un texto al usuario (por ejemplo el motivo de anulacion) y devuelvo lo que escribio, o null si cancela.
 async function pedirTexto(titulo, placeholder = '') {
   const r = await Swal.fire({
     title: titulo,

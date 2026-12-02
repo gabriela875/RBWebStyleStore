@@ -1,10 +1,17 @@
 <?php
-// Clientes. El Administrador consulta y edita; el registro ocurre dentro de una venta.
-// Traducido de ClienteService.java / ClienteRepository.java, con las reglas del manual.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Manejo los clientes: el Administrador los consulta y edita, y el alta ocurre dentro de una venta.
 
 require_once __DIR__ . '/../config/conexion.php';
 
-// Lista todos los clientes con el nombre de su tipo de documento (ordenados por apellido)
+// Listo los clientes resolviendo el nombre de su tipo de documento.
 function listarClientes($pdo) {
     $sql = "SELECT c.id_Cliente, c.Num_Documento, c.Nombre, c.Apellido, c.Correo,
                    c.id_Tipo_Doc, td.Nombre AS TipoDocumento
@@ -20,7 +27,7 @@ function buscarCliente($pdo, $id) {
     return $stmt->fetch() ?: null;
 }
 
-// Busca un cliente por documento (se usa al vincularlo a una venta)
+// Busco un cliente por documento, que es lo que uso al vincularlo a una venta.
 function buscarClientePorDocumento($pdo, $documento) {
     $stmt = $pdo->prepare("SELECT * FROM clientes WHERE Num_Documento = :doc");
     $stmt->execute([':doc' => $documento]);
@@ -31,7 +38,7 @@ function listarTiposDocumento($pdo) {
     return $pdo->query("SELECT id_Tipo_Doc, Nombre FROM tipo_documento ORDER BY id_Tipo_Doc")->fetchAll();
 }
 
-// Registra un cliente (documento unico). Devuelve el id del nuevo cliente.
+// Registro un cliente exigiendo documento unico y devuelvo el id del nuevo.
 function registrarCliente($pdo, $datos) {
     if (buscarClientePorDocumento($pdo, $datos['documento']) !== null) {
         throw new Exception('Ya existe un cliente con ese documento');
@@ -48,7 +55,7 @@ function registrarCliente($pdo, $datos) {
     return (int)$pdo->lastInsertId();
 }
 
-// Edita un cliente. El documento NO se puede cambiar (regla del manual): no se toca esa columna.
+// Edito un cliente pero no toco su documento porque, segun el manual, no se puede cambiar.
 function editarCliente($pdo, $datos) {
     $pdo->prepare("UPDATE clientes SET id_Tipo_Doc = :tipo, Nombre = :nombre,
                      Apellido = :apellido, Correo = :correo

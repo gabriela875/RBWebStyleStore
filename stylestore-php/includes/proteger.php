@@ -1,16 +1,23 @@
 <?php
-// Protege paginas y endpoints por autenticacion y rol.
-// Incluir despues de sesion.php.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Protejo paginas y endpoints por autenticacion y rol.
+// Lo incluyo despues de sesion.php.
 
 require_once __DIR__ . '/sesion.php';
 
-// Devuelve la URL base para redirigir al login (sube segun la carpeta)
 function urlLogin() {
     return (defined('URL_BASE') ? URL_BASE : '') . '/index.php';
 }
 
-// Protege una PAGINA: exige sesion y, opcionalmente, uno o varios cargos.
-// Si no cumple, redirige al login. Si expiro por inactividad, avisa con un parametro.
+// Protejo una PAGINA exigiendo sesion y, si me pasan cargos, que el empleado tenga uno de ellos.
+// Si no cumple lo mando al login, y si la sesion expiro por inactividad se lo aviso con un parametro.
 function protegerPagina($cargosPermitidos = null) {
     if (verificarInactividad()) {
         header('Location: ' . urlLogin() . '?inactividad=1');
@@ -23,14 +30,14 @@ function protegerPagina($cargosPermitidos = null) {
     if ($cargosPermitidos !== null) {
         $cargos = is_array($cargosPermitidos) ? $cargosPermitidos : [$cargosPermitidos];
         if (!in_array(empleadoActivoCargo(), $cargos, true)) {
-            // Rol incorrecto: lo mandamos a su propio dashboard
+            // Si el rol no es el permitido lo mando a su propio dashboard, no al login
             header('Location: ' . dashboardDeCargo(empleadoActivoCargo()));
             exit;
         }
     }
 }
 
-// Protege un ENDPOINT de api/: exige sesion y cargo, respondiendo JSON si falla.
+// Protejo un ENDPOINT de api/ igual que una pagina, pero cuando falla respondo con JSON en vez de redirigir.
 function protegerApi($cargosPermitidos = null) {
     header('Content-Type: application/json; charset=utf-8');
     if (verificarInactividad()) {
@@ -53,7 +60,6 @@ function protegerApi($cargosPermitidos = null) {
     }
 }
 
-// URL del dashboard segun el cargo
 function dashboardDeCargo($cargo) {
     $base = defined('URL_BASE') ? URL_BASE : '';
     switch ($cargo) {

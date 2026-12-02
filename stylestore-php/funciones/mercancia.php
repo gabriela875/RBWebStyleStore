@@ -1,29 +1,36 @@
 <?php
-// Entrada de mercancia. Usa transaccion PDO.
-// Traducido de AbastecimientoService.java, con las reglas del manual.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Registro la entrada de mercancia dentro de una transaccion para que entre toda o nada.
+
 
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/inventario.php';   // sumarOCrearStock, verificarEstadoAgotado
 require_once __DIR__ . '/productos.php';     // nombreEstadoProducto
 
-// Registra una entrada completa con sus detalles, dentro de una transaccion.
+// Registro una entrada completa con sus detalles.
 // $detalles: lista de ['id_Producto','id_Talla','id_Color','cantidad','precio_unitario'].
 function registrarEntrada($pdo, $idProveedor, $idEmpleado, $detalles) {
     if (empty($detalles)) {
         throw new Exception('Debe agregar al menos un producto a la entrada');
     }
 
-    // Validaciones previas (antes de tocar la base de datos)
+    // Valido todo primero, antes de tocar la base, para no dejar la entrada a medias
     foreach ($detalles as $d) {
         $producto = buscarProducto($pdo, (int)$d['id_Producto']);
         if (!$producto) {
             throw new Exception('Uno de los productos no existe');
         }
-        // No se puede ingresar mercancia de un producto descontinuado
         if (nombreEstadoProducto($pdo, (int)$d['id_Producto']) === 'Descontinuado') {
             throw new Exception('No se puede ingresar mercancía de un producto descontinuado: ' . $producto['Nombre']);
         }
-        // El proveedor de la entrada debe coincidir con el del producto
+        // El proveedor de la entrada tiene que ser el mismo proveedor del producto
         if ((int)$producto['id_Proveedor'] !== (int)$idProveedor) {
             throw new Exception('El proveedor seleccionado no coincide con el proveedor del producto: ' . $producto['Nombre']);
         }
@@ -37,7 +44,6 @@ function registrarEntrada($pdo, $idProveedor, $idEmpleado, $detalles) {
 
     $pdo->beginTransaction();
     try {
-        // Cabecera de la entrada
         $pdo->prepare("INSERT INTO entrada_mercancia (Fecha, id_Empleado, id_Proveedor)
                        VALUES (NOW(), :emp, :prov)")
             ->execute([':emp' => $idEmpleado, ':prov' => $idProveedor]);
@@ -48,7 +54,6 @@ function registrarEntrada($pdo, $idProveedor, $idEmpleado, $detalles) {
                                       VALUES (:cant, :precio, :entrada, :inv)");
 
         foreach ($detalles as $d) {
-            // Crea la combinacion talla/color si no existe y suma el stock
             $idInventario = sumarOCrearStock(
                 $pdo, (int)$d['id_Producto'], (int)$d['id_Talla'], (int)$d['id_Color'], (int)$d['cantidad']
             );
@@ -68,7 +73,7 @@ function registrarEntrada($pdo, $idProveedor, $idEmpleado, $detalles) {
     }
 }
 
-// Lista las entradas con su proveedor y empleado (historial)
+// Listo el historial de entradas con su proveedor y el empleado que las registro.
 function listarEntradas($pdo) {
     $sql = "SELECT em.id_Entrada, em.Fecha, pr.Nombre AS Proveedor,
                    CONCAT(e.Nombre, ' ', e.Apellido) AS Empleado

@@ -1,12 +1,20 @@
 <?php
-// Solicitar recuperacion de contrasena: el usuario ingresa su correo.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Pantalla donde el usuario pide recuperar su contrasena escribiendo su correo.
 require_once __DIR__ . '/includes/sesion.php';
 require_once __DIR__ . '/includes/validaciones.php';
 require_once __DIR__ . '/funciones/recuperacion.php';
 
 $mensajeError = null;
 $mensajeExito = null;
-$enlaceDev = null; // en modo desarrollo, enlace mostrado en pantalla
+$enlaceDev = null; // en modo desarrollo aqui guardo el enlace para mostrarlo en pantalla
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $correo = trim($_POST['correo'] ?? '');
@@ -18,11 +26,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo = conectar();
             $r = generarRecuperacion($pdo, $correo);
 
-            // Por seguridad, siempre decimos lo mismo (exista o no el correo)
+            // Por seguridad siempre muestro el mismo mensaje, exista o no el correo
             $mensajeExito = 'Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña.';
 
             if ($r['estado'] === 'mostrar') {
-                // Modo desarrollo: no hay correo configurado, mostramos el enlace
+                // Como no hay correo configurado (modo desarrollo), muestro el enlace en pantalla
                 $enlaceDev = $r['enlace'];
             } elseif ($r['estado'] === 'error') {
                 $mensajeError = 'No se pudo enviar el correo. Configura el correo o activa el modo desarrollo.';

@@ -1,5 +1,13 @@
 <?php
-// Endpoint AJAX de entrada de mercancia. Devuelve JSON. Administrador y Bodeguero.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Endpoint AJAX de entrada de mercancia que responde en JSON; lo uso Administrador y Bodeguero.
 require_once __DIR__ . '/../includes/proteger.php';
 require_once __DIR__ . '/../includes/validaciones.php';
 require_once __DIR__ . '/../includes/errores.php';
@@ -17,10 +25,9 @@ try {
     switch ($accion) {
 
         case 'catalogos':
-            // Datos para armar la entrada: proveedores, productos, tallas y colores
             echo json_encode([
                 'ok' => true,
-                'proveedores' => listarProveedores($pdo),
+                'proveedores' => listarProveedoresActivos($pdo),
                 'productos'   => listarProductos($pdo),
                 'tallas'      => tallas($pdo),
                 'colores'     => colores($pdo),

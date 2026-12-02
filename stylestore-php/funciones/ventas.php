@@ -1,12 +1,20 @@
 <?php
-// Ventas: creacion, detalles (reserva de stock), pagos multiples, completar y anular.
-// Usa transacciones PDO en completar y anular. Traducido de VentaService.java.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Manejo las ventas: creacion, detalles con reserva de stock, pagos multiples, completar y anular.
+// Uso transacciones al completar y al anular para que no quede nada a medias.
 
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/inventario.php'; // reservar/liberar/descontar stock
 require_once __DIR__ . '/productos.php';   // buscarDescuentoActivo, buscarProducto
 
-// --- Precio final con descuento vigente (traducido de calcularPrecioFinal) ---
+// Calculo el precio final aplicando el descuento vigente del producto si lo tiene.
 function calcularPrecioFinal($pdo, $idProducto) {
     $producto = buscarProducto($pdo, $idProducto);
     $precioBase = (float)$producto['Precio_base'];
@@ -25,7 +33,7 @@ function calcularPrecioFinal($pdo, $idProducto) {
     return $precioFinal;
 }
 
-// Crea una venta en estado Pendiente y devuelve su id
+// Creo la venta arrancando en estado Pendiente y devuelvo su id.
 function crearVenta($pdo, $idEmpleado, $idCliente) {
     $pdo->prepare("INSERT INTO venta (Fecha_hora, Total, id_Estado_Venta, id_Cliente, id_Empleado)
                    VALUES (NOW(), 0,
@@ -45,7 +53,7 @@ function estadoVenta($pdo, $idVenta) {
     return $valor;
 }
 
-// Agrega un producto (combinacion de inventario) a una venta pendiente: reserva stock.
+// Agrego una combinacion de inventario a la venta pendiente y le reservo el stock.
 function agregarDetalle($pdo, $idVenta, $idInventario, $cantidad) {
     if (estadoVenta($pdo, $idVenta) !== 'Pendiente') {
         throw new Exception('Solo se pueden agregar productos a ventas pendientes');
@@ -67,7 +75,7 @@ function agregarDetalle($pdo, $idVenta, $idInventario, $cantidad) {
 
     $pdo->beginTransaction();
     try {
-        // Reservar stock (valida disponibilidad)
+        // Reservo el stock; aqui adentro valido que haya disponibilidad
         reservarStock($pdo, $idInventario, (int)$cantidad);
 
         $producto = buscarProducto($pdo, $inv['id_Producto']);
@@ -94,7 +102,7 @@ function agregarDetalle($pdo, $idVenta, $idInventario, $cantidad) {
     }
 }
 
-// Quita un producto de una venta pendiente: libera el stock reservado.
+// Quito un producto de la venta pendiente y libero el stock que tenia reservado.
 function quitarDetalle($pdo, $idVenta, $idDetalle) {
     if (estadoVenta($pdo, $idVenta) !== 'Pendiente') {
         throw new Exception('Solo se pueden quitar productos de ventas pendientes');
@@ -118,12 +126,12 @@ function quitarDetalle($pdo, $idVenta, $idDetalle) {
     }
 }
 
-// Recalcula el total de la venta sumando subtotales (precio_unitario * cantidad)
+// Recalculo el total de la venta sumando precio_unitario * cantidad de cada detalle.
 function recalcularTotal($pdo, $idVenta) {
     $stmt = $pdo->prepare("SELECT COALESCE(SUM(Precio_unitario * Cantidad), 0) FROM detalle_venta WHERE id_Venta = :v");
     $stmt->execute([':v' => $idVenta]);
     $total = $stmt->fetchColumn();
-    $stmt->closeCursor(); // cerrar antes de ejecutar el UPDATE en la misma conexion
+    $stmt->closeCursor(); // cierro el cursor antes del UPDATE porque uso la misma conexion
     $pdo->prepare("UPDATE venta SET Total = :t WHERE id_Venta = :v")
         ->execute([':t' => $total, ':v' => $idVenta]);
 }
@@ -144,7 +152,7 @@ function sumaPagos($pdo, $idVenta) {
     return (float)$valor;
 }
 
-// Registra un pago en una venta pendiente (pagos multiples permitidos).
+// Registro un pago en una venta pendiente; permito que una venta tenga varios pagos.
 function registrarPago($pdo, $idVenta, $idMetodo, $valor, $referencia) {
     if (estadoVenta($pdo, $idVenta) !== 'Pendiente') {
         throw new Exception('Solo se pueden registrar pagos en ventas pendientes');
@@ -161,12 +169,12 @@ function registrarPago($pdo, $idVenta, $idMetodo, $valor, $referencia) {
         throw new Exception('Método de pago no válido');
     }
 
-    // Tarjeta y transferencia requieren referencia
+    // A tarjeta y transferencia les exijo numero de referencia; al efectivo no.
     if ($metodo !== 'Efectivo' && trim((string)$referencia) === '') {
         throw new Exception('Tarjeta y transferencia requieren número de referencia');
     }
 
-    // Efectivo: calcular cambio si el pago supera el total
+    // Si el pago en efectivo supera el total, calculo el cambio a devolver
     $cambio = null;
     if ($metodo === 'Efectivo') {
         $diferencia = (float)$valor - totalVenta($pdo, $idVenta);
@@ -186,7 +194,7 @@ function registrarPago($pdo, $idVenta, $idMetodo, $valor, $referencia) {
         ]);
 }
 
-// Completa una venta: verifica pagos, descuenta stock definitivamente. Transaccion.
+// Completo la venta: verifico que los pagos cubran el total y descuento el stock en firme.
 function completarVenta($pdo, $idVenta) {
     if (estadoVenta($pdo, $idVenta) !== 'Pendiente') {
         throw new Exception('Solo se pueden completar ventas pendientes');
@@ -202,7 +210,7 @@ function completarVenta($pdo, $idVenta) {
 
     $pdo->beginTransaction();
     try {
-        // Descontar stock de cada detalle (leemos todo y cerramos el cursor antes de los UPDATE)
+        // Leo todos los detalles y cierro el cursor antes de los UPDATE para no chocar con la misma conexion
         $detalles = $pdo->prepare("SELECT id_Inventario, Cantidad FROM detalle_venta WHERE id_Venta = :v");
         $detalles->execute([':v' => $idVenta]);
         $filas = $detalles->fetchAll();
@@ -220,7 +228,7 @@ function completarVenta($pdo, $idVenta) {
     }
 }
 
-// Anula una venta pendiente: libera stock, borra pagos, registra la anulacion. Transaccion.
+// Anulo una venta pendiente: libero el stock, borro los pagos y dejo registrada la anulacion.
 function anularVenta($pdo, $idVenta, $motivo, $idEmpleado) {
     if (estadoVenta($pdo, $idVenta) !== 'Pendiente') {
         throw new Exception('Solo se pueden anular ventas pendientes');
@@ -231,7 +239,7 @@ function anularVenta($pdo, $idVenta, $motivo, $idEmpleado) {
 
     $pdo->beginTransaction();
     try {
-        // Liberar el stock reservado de cada detalle (leemos todo y cerramos antes de modificar)
+        // Leo todos los detalles y cierro el cursor antes de modificar para liberar el stock reservado
         $detalles = $pdo->prepare("SELECT id_Inventario, Cantidad FROM detalle_venta WHERE id_Venta = :v");
         $detalles->execute([':v' => $idVenta]);
         $filas = $detalles->fetchAll();
@@ -239,9 +247,8 @@ function anularVenta($pdo, $idVenta, $motivo, $idEmpleado) {
         foreach ($filas as $d) {
             liberarStock($pdo, $d['id_Inventario'], (int)$d['Cantidad']);
         }
-        // Los pagos parciales quedan sin efecto
+        // Al anular dejo sin efecto los pagos parciales que se hayan hecho
         $pdo->prepare("DELETE FROM pago WHERE id_Venta = :v")->execute([':v' => $idVenta]);
-        // Registrar la anulacion con fecha, hora y empleado
         $pdo->prepare("INSERT INTO anulacion_venta (Motivo, Fecha_hora, id_Venta, id_Empleado)
                        VALUES (:motivo, NOW(), :venta, :emp)")
             ->execute([':motivo' => trim($motivo), ':venta' => $idVenta, ':emp' => $idEmpleado]);
@@ -293,7 +300,7 @@ function pagosVenta($pdo, $idVenta) {
     return $stmt->fetchAll();
 }
 
-// Lista ventas (todas, o de un empleado si se indica)
+// Listo las ventas: todas, o solo las de un empleado si me pasan su id.
 function listarVentas($pdo, $idEmpleado = null) {
     $sql = "SELECT v.id_Venta, v.Fecha_hora, v.Total, ev.Nombre AS Estado,
                    CONCAT(c.Nombre,' ',c.Apellido) AS Cliente,
@@ -311,7 +318,7 @@ function listarVentas($pdo, $idEmpleado = null) {
     return $stmt->fetchAll();
 }
 
-// Lista el registro de anulaciones (solo lo consulta el Administrador)
+// Listo el registro de anulaciones; esto solo lo consulta el Administrador.
 function listarAnulaciones($pdo) {
     $sql = "SELECT av.id_Anulacion, av.Motivo, av.Fecha_hora, av.id_Venta,
                    CONCAT(e.Nombre,' ',e.Apellido) AS Empleado

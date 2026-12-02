@@ -1,7 +1,14 @@
 <?php
-// Endpoint AJAX del modulo de inventario. Devuelve JSON.
-// Consulta: Administrador y Bodeguero. Ajuste manual: solo Administrador.
-// El Bodeguero puede marcar agotado / descontinuar (reglas del manual).
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Endpoint AJAX de inventario que responde en JSON.
+// La consulta la permito a Administrador y Bodeguero, pero el ajuste manual solo al Administrador.
 require_once __DIR__ . '/../includes/proteger.php';
 require_once __DIR__ . '/../includes/validaciones.php';
 require_once __DIR__ . '/../includes/errores.php';
@@ -18,14 +25,13 @@ try {
     switch ($accion) {
 
         case 'consultar':
-            // Lista las combinaciones de un producto
             $idProducto = (int)($_POST['id_Producto'] ?? $_GET['id_Producto'] ?? 0);
             if ($idProducto <= 0) { echo json_encode(['ok' => false, 'mensaje' => 'Debe seleccionar un producto']); break; }
             echo json_encode(['ok' => true, 'datos' => listarInventarioPorProducto($pdo, $idProducto)]);
             break;
 
         case 'ajustar':
-            // Solo el Administrador registra ajustes
+            // Aunque entre el Bodeguero, solo dejo que el Administrador registre ajustes
             if ($cargo !== 'Administrador') {
                 echo json_encode(['ok' => false, 'mensaje' => 'Solo el Administrador puede registrar ajustes']); break;
             }

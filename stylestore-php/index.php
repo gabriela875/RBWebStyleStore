@@ -1,10 +1,18 @@
 <?php
-// Pagina de login. Procesa el formulario y redirige al dashboard segun el cargo.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Pagina de login: proceso el formulario y, segun el cargo, mando al dashboard que corresponde.
 require_once __DIR__ . '/includes/sesion.php';
 require_once __DIR__ . '/includes/proteger.php';
 require_once __DIR__ . '/funciones/auth.php';
 
-// Si ya hay sesion activa, ir directo al dashboard correspondiente
+// Si ya hay sesion activa no muestro el login y mando directo a su dashboard
 if (hayEmpleadoLogueado() && !verificarInactividad()) {
     header('Location: ' . dashboardDeCargo(empleadoActivoCargo()));
     exit;
@@ -12,7 +20,7 @@ if (hayEmpleadoLogueado() && !verificarInactividad()) {
 
 $mensajeError = null;
 
-// Aviso cuando la sesion se cerro por inactividad
+// Si vengo redirigido con ?inactividad muestro el aviso de que la sesion se cerro sola
 if (isset($_GET['inactividad'])) {
     $mensajeError = 'Su sesión se cerró por inactividad. Inicie sesión nuevamente.';
 }

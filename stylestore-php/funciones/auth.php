@@ -1,14 +1,19 @@
 <?php
-// Logica de autenticacion: login, intentos fallidos, bloqueo, desbloqueo.
-// Traducido de AuthService.java / EmpleadoRepository.java del proyecto original.
-// Diferencia intencional: las contrasenas se verifican con password_verify.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Login, intentos fallidos, bloqueo y desbloqueo. Las contrasenas las verifico con password_verify.
 
 require_once __DIR__ . '/../config/conexion.php';
 
-define('MAX_INTENTOS', 5); // igual que el original
+define('MAX_INTENTOS', 5);
 
-// Busca un empleado por su usuario (con el nombre de su cargo y sus estados).
-// Devuelve un arreglo asociativo o null si no existe.
+// Traigo tambien el nombre del cargo y los estados del empleado en una sola consulta.
 function buscarEmpleadoPorUsuario($pdo, $usuario) {
     $sql = "SELECT e.*, c.Tipo AS Cargo,
                    ee.Nombre AS EstadoEmpleado, eb.Nombre AS EstadoBloqueo
@@ -23,8 +28,6 @@ function buscarEmpleadoPorUsuario($pdo, $usuario) {
     return $fila ?: null;
 }
 
-// Intenta iniciar sesion. Si algo falla, lanza una excepcion con el mensaje del original.
-// Si todo va bien, devuelve el arreglo del empleado.
 function intentarLogin($pdo, $usuario, $contrasena) {
     $empleado = buscarEmpleadoPorUsuario($pdo, $usuario);
 
@@ -32,20 +35,17 @@ function intentarLogin($pdo, $usuario, $contrasena) {
         throw new Exception('El usuario no existe en el sistema');
     }
 
-    // Verificar bloqueo
     if ($empleado['EstadoBloqueo'] === 'Bloqueado') {
         throw new Exception('La cuenta está bloqueada. Contacte al Administrador para desbloquearla');
     }
 
-    // Verificar estado activo
     if ($empleado['EstadoEmpleado'] !== 'Activo') {
         throw new Exception('El empleado está inactivo y no puede iniciar sesión');
     }
 
-    // Verificar contrasena
     if (!password_verify($contrasena, $empleado['Contrasena'])) {
         registrarIntentoFallido($pdo, $empleado);
-        // Releer para saber si quedo bloqueado con este intento
+        // Vuelvo a leer para saber si este intento ya dejo la cuenta bloqueada
         $actual = buscarEmpleadoPorUsuario($pdo, $usuario);
         if ($actual && $actual['EstadoBloqueo'] === 'Bloqueado') {
             throw new Exception('La cuenta ha sido bloqueada por demasiados intentos fallidos');
@@ -53,14 +53,14 @@ function intentarLogin($pdo, $usuario, $contrasena) {
         throw new Exception('Contraseña incorrecta');
     }
 
-    // Login exitoso: reiniciar intentos
+    // Si entra bien reinicio el contador de intentos fallidos
     $pdo->prepare("UPDATE empleados SET Intentos_fallidos = 0 WHERE id_Empleado = :id")
         ->execute([':id' => $empleado['id_Empleado']]);
 
     return $empleado;
 }
 
-// Suma un intento fallido y bloquea la cuenta al llegar al maximo.
+// Sumo un intento fallido y bloqueo la cuenta si llega al maximo.
 function registrarIntentoFallido($pdo, $empleado) {
     $intentos = (int)$empleado['Intentos_fallidos'] + 1;
     if ($intentos >= MAX_INTENTOS) {
@@ -75,7 +75,7 @@ function registrarIntentoFallido($pdo, $empleado) {
     }
 }
 
-// Desbloquea una cuenta: reinicia intentos y pone estado 'Desbloqueado'. Solo el Admin la usa.
+// Desbloqueo la cuenta reiniciando intentos; solo el Administrador puede hacerlo.
 function desbloquearCuenta($pdo, $idEmpleado) {
     $pdo->prepare("UPDATE empleados SET Intentos_fallidos = 0,
                      id_Estado_Bloq = (SELECT id_Estado_Bloq FROM estado_bloqueo WHERE Nombre = 'Desbloqueado')
@@ -84,13 +84,10 @@ function desbloquearCuenta($pdo, $idEmpleado) {
 }
 
 
-// ----------------------------------------------------------------
-// Auto-registro desde el login.
-// El usuario nuevo se crea con cargo Vendedor y estado Inactivo;
-// el Administrador debe activarlo antes de que pueda entrar.
-// ----------------------------------------------------------------
+// Al auto-registrarse creo al usuario como Vendedor e Inactivo;
+// el Administrador tiene que activarlo antes de que pueda entrar.
 function registrarUsuarioPublico($pdo, $datos) {
-    // Validar duplicados (documento, usuario y correo son unicos)
+    // Reviso que el documento, usuario y correo no esten ya usados porque son unicos
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM empleados WHERE Num_Documento = :doc");
     $stmt->execute([':doc' => $datos['documento']]);
     if ($stmt->fetchColumn() > 0) {

@@ -1,5 +1,13 @@
 <?php
-// Pagina de gestion de empleados (CRUD). Solo Administrador.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Pagina donde gestiono el CRUD de empleados; solo entra el Administrador.
 require_once __DIR__ . '/../includes/proteger.php';
 require_once __DIR__ . '/../funciones/empleados.php';
 protegerPagina('Administrador');
@@ -86,7 +94,6 @@ require __DIR__ . '/../includes/encabezado.php';
 <script>
 const API = '<?= $base ?>/api/empleados.php';
 
-// Cargar la lista de empleados
 async function cargarEmpleados() {
     const r = await enviarAccion(API, { accion: 'listar' });
     const tbody = document.getElementById('tabla-empleados');
@@ -101,7 +108,7 @@ async function cargarEmpleados() {
             ? '<span class="badge badge-bloqueado">Bloqueado</span>'
             : '<span class="badge badge-activo">Desbloqueado</span>';
 
-        // Botones segun el estado
+        // Segun el estado del empleado armo unos botones u otros (activar/desactivar, desbloquear)
         let acciones = `<button class="btn-tabla" onclick="editar(${e.id_Empleado})">Editar</button>`;
         if (e.EstadoEmpleado === 'Activo')
             acciones += ` <button class="btn-tabla-peligro" onclick="cambiarEstado(${e.id_Empleado},'desactivar','${nombreSeguro(e)}')">Desactivar</button>`;
@@ -109,7 +116,6 @@ async function cargarEmpleados() {
             acciones += ` <button class="btn-tabla" onclick="cambiarEstado(${e.id_Empleado},'activar','')">Activar</button>`;
         if (e.EstadoBloqueo === 'Bloqueado')
             acciones += ` <button class="btn-tabla" onclick="desbloquear(${e.id_Empleado},'${nombreSeguro(e)}')">Desbloquear</button>`;
-        acciones += ` <button class="btn-tabla-peligro" onclick="eliminar(${e.id_Empleado},'${nombreSeguro(e)}')">Eliminar</button>`;
 
         return `<tr>
             <td>${esc(e.Nombre)} ${esc(e.Apellido)}</td>
@@ -127,7 +133,7 @@ async function cargarEmpleados() {
 function esc(t) { const d = document.createElement('div'); d.textContent = t ?? ''; return d.innerHTML; }
 function nombreSeguro(e) { return (e.Nombre + ' ' + e.Apellido).replace(/'/g, ''); }
 
-// Enviar el formulario (crear o editar)
+// Uso el mismo formulario para crear y para editar, segun si hay id cargado
 document.getElementById('form-empleado').addEventListener('submit', async function (e) {
     e.preventDefault();
     const f = this;
@@ -159,7 +165,6 @@ document.getElementById('form-empleado').addEventListener('submit', async functi
     else { alertaError(r.mensaje); }
 });
 
-// Cargar un empleado en el formulario para editar
 async function editar(id) {
     const r = await enviarAccion(API, { accion: 'obtener', id });
     if (!r.ok) { alertaError(r.mensaje); return; }
@@ -171,7 +176,7 @@ async function editar(id) {
     document.getElementById('form-titulo').textContent = 'Editar empleado';
     document.getElementById('btn-guardar').textContent = 'Guardar cambios';
     document.getElementById('btn-cancelar').classList.remove('oculto');
-    document.getElementById('campo-contrasena').classList.add('oculto'); // no se cambia aqui
+    document.getElementById('campo-contrasena').classList.add('oculto'); // al editar no permito cambiar la contrasena
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -197,13 +202,6 @@ async function desbloquear(id, nombre) {
     const ok = await confirmar('¿Desbloquear la cuenta de ' + nombre + '? Se reiniciará el contador de intentos fallidos.');
     if (!ok) return;
     const r = await enviarAccion(API, { accion: 'desbloquear', id });
-    if (r.ok) { notificarExito(r.mensaje); cargarEmpleados(); } else { alertaError(r.mensaje); }
-}
-
-async function eliminar(id, nombre) {
-    const ok = await confirmar('¿Eliminar a ' + nombre + '? Si tiene movimientos, solo se desactivará.', 'Eliminar empleado');
-    if (!ok) return;
-    const r = await enviarAccion(API, { accion: 'eliminar', id });
     if (r.ok) { notificarExito(r.mensaje); cargarEmpleados(); } else { alertaError(r.mensaje); }
 }
 

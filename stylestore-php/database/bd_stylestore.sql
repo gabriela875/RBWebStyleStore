@@ -1,3 +1,10 @@
+-- StyleStore - Programacion Web
+-- Integrantes:
+--   REYES LUNA GABRIELA - 20241578123
+--   FARFAN MAURICIO ERICK - 20241578110
+--   SUAREZ RINCON PEDRO - 20241578103
+--   BALDERRAMA KAROL DANIELA - 20241578038
+
 -- =============================================================
 --  StyleStore - Base de datos (version PHP/MySQL)
 --  Basado en el script original docs/bd_stylestore.sql.
@@ -75,13 +82,21 @@ CREATE TABLE estado_bloqueo (
     Nombre VARCHAR(20) NOT NULL UNIQUE
 );
 
+-- Estado del proveedor para la baja logica (no borro proveedores, los dejo Inactivos)
+CREATE TABLE estado_proveedor (
+    id_Estado_Prov INT PRIMARY KEY AUTO_INCREMENT,
+    Nombre VARCHAR(20) NOT NULL UNIQUE
+);
+
 -- ---------- Tablas principales ----------
 
 CREATE TABLE proveedor (
     id_Proveedor INT PRIMARY KEY AUTO_INCREMENT,
     Nombre VARCHAR(100) NOT NULL UNIQUE,
     Telefono VARCHAR(20) NOT NULL,
-    Correo VARCHAR(100) NOT NULL UNIQUE
+    Correo VARCHAR(100) NOT NULL UNIQUE,
+    id_Estado_Prov INT NOT NULL,
+    FOREIGN KEY (id_Estado_Prov) REFERENCES estado_proveedor(id_Estado_Prov)
 );
 
 -- CAMBIO 4: se agrega la columna Correo (unica) para recuperar la contrasena
@@ -284,6 +299,10 @@ INSERT INTO estado_descuento VALUES
 -- CAMBIO 2: datos de estado_bloqueo (el codigo compara con estos nombres exactos)
 INSERT INTO estado_bloqueo VALUES
 (1, 'Desbloqueado'), (2, 'Bloqueado');
+
+-- Estados de proveedor (el codigo compara con estos nombres exactos)
+INSERT INTO estado_proveedor VALUES
+(1, 'Activo'), (2, 'Inactivo');
 
 -- NOTA (CAMBIO 1): el usuario administrador se crea con database/seed.php,
 -- porque la contrasena debe guardarse con password_hash y no se puede escribir

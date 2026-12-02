@@ -1,6 +1,14 @@
 <?php
-// Registro de usuario nuevo desde el login.
-// La cuenta se crea como Vendedor / Inactivo; el Administrador la activa.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Registro de un usuario nuevo desde el login.
+// La cuenta la creo como Vendedor e Inactiva; queda esperando a que el Administrador la active.
 require_once __DIR__ . '/includes/sesion.php';
 require_once __DIR__ . '/includes/validaciones.php';
 require_once __DIR__ . '/funciones/auth.php';
@@ -19,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'contrasena' => $_POST['contrasena'] ?? '',
     ];
 
-    // Validaciones en el servidor (mismas que en el cliente)
+    // Vuelvo a validar en el servidor lo mismo que ya valide en el cliente, por si lo saltaron
     $mensajeError = primerError([
         ['condicion' => requerido($datos['nombre']) && soloLetras($datos['nombre']),       'mensaje' => 'El nombre solo puede contener letras'],
         ['condicion' => requerido($datos['apellido']) && soloLetras($datos['apellido']),   'mensaje' => 'El apellido solo puede contener letras'],
@@ -109,7 +117,7 @@ $base = defined('URL_BASE') ? URL_BASE : '';
     </div>
 
     <script>
-    // Validacion en el cliente antes de enviar
+    // Valido en el cliente antes de enviar para avisar al usuario sin recargar la pagina
     document.getElementById('form-registro').addEventListener('submit', function (e) {
         const f = this;
         const error = primerError([

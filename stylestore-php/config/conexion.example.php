@@ -1,8 +1,15 @@
 <?php
-// Plantilla de conexion. Copia este archivo como "conexion.php" y ajusta los valores.
-// En XAMPP por defecto: usuario "root" y contrasena vacia.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Esta es la plantilla de conexion: copio este archivo como "conexion.php" y ajusto los valores.
+// En XAMPP por defecto el usuario es "root" y la contrasena va vacia.
 
-// Datos de conexion a la base de datos
 define('BD_HOST', 'localhost');
 define('BD_PUERTO', 3306);     // XAMPP usa 3306 por defecto; cambialo si MySQL corre en otro puerto (ej. 3307)
 define('BD_NOMBRE', 'bd_stylestore');
@@ -25,7 +32,6 @@ define('CORREO_NOMBRE', 'StyleStore');
 // URL base del sitio (para armar el enlace de recuperacion)
 define('URL_BASE', 'http://localhost/stylestore-php');
 
-// Devuelve una conexion PDO lista para usar
 function conectar() {
     $dsn = 'mysql:host=' . BD_HOST . ';port=' . BD_PUERTO . ';dbname=' . BD_NOMBRE . ';charset=utf8mb4';
     $opciones = [

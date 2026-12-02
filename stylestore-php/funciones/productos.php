@@ -1,10 +1,18 @@
 <?php
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
 // CRUD de productos + precio + estados + descuentos.
-// Traducido de ProductoService.java / ProductoRepository.java, con las reglas del manual.
+
 
 require_once __DIR__ . '/../config/conexion.php';
 
-// Lista todos los productos con sus nombres de catalogo y su estado (ordenados por nombre)
+// Listo los productos resolviendo los nombres de catalogo (genero, categoria, proveedor) y su estado.
 function listarProductos($pdo) {
     $sql = "SELECT p.id_Producto, p.Codigo, p.Nombre, p.Marca, p.Precio_base,
                    ep.Nombre AS Estado, g.Nombre AS Genero, c.Nombre AS Categoria,
@@ -31,7 +39,10 @@ function catalogosProducto($pdo) {
     return [
         'categorias' => $pdo->query("SELECT id_Categoria, Nombre FROM categoria ORDER BY Nombre")->fetchAll(),
         'generos'    => $pdo->query("SELECT id_Genero, Nombre FROM genero ORDER BY Nombre")->fetchAll(),
-        'proveedores'=> $pdo->query("SELECT id_Proveedor, Nombre FROM proveedor ORDER BY Nombre")->fetchAll(),
+        // Solo proveedores Activos: un proveedor dado de baja no debe poder asignarse a productos nuevos
+        'proveedores'=> $pdo->query("SELECT p.id_Proveedor, p.Nombre FROM proveedor p
+                                     JOIN estado_proveedor ep ON ep.id_Estado_Prov = p.id_Estado_Prov
+                                     WHERE ep.Nombre = 'Activo' ORDER BY p.Nombre")->fetchAll(),
         'tiposDesc'  => $pdo->query("SELECT id_Tipo_Desc, Nombre FROM tipo_descuento ORDER BY id_Tipo_Desc")->fetchAll(),
     ];
 }
@@ -54,7 +65,7 @@ function nombreEstadoProducto($pdo, $idProducto) {
     return $valor;
 }
 
-// Registra un producto (codigo unico, precio > 0; se crea Disponible)
+// Registro un producto exigiendo codigo unico y precio mayor a cero; lo creo como Disponible.
 function registrarProducto($pdo, $datos) {
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM producto WHERE Codigo = :codigo");
     $stmt->execute([':codigo' => $datos['codigo']]);
@@ -81,8 +92,7 @@ function registrarProducto($pdo, $datos) {
         ]);
 }
 
-// Edita un producto: nombre, marca, genero, categoria, proveedor.
-// El estado y el precio NO se cambian aqui (igual que el original).
+// Edito un producto pero a proposito no toco aqui ni el estado ni el precio.
 function editarProducto($pdo, $datos) {
     $id = $datos['id_Producto'];
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM producto WHERE Codigo = :codigo AND id_Producto <> :id");
@@ -105,7 +115,7 @@ function editarProducto($pdo, $datos) {
         ]);
 }
 
-// Actualiza solo el precio base (debe ser > 0)
+// Actualizo solo el precio base y exijo que sea mayor a cero.
 function actualizarPrecioProducto($pdo, $idProducto, $nuevoPrecio) {
     if ((float)$nuevoPrecio <= 0) {
         throw new Exception('El precio debe ser mayor a cero');
@@ -114,7 +124,7 @@ function actualizarPrecioProducto($pdo, $idProducto, $nuevoPrecio) {
         ->execute([':precio' => $nuevoPrecio, ':id' => $idProducto]);
 }
 
-// Marca un producto como agotado manualmente
+// Marco un producto como agotado a mano, aparte del calculo automatico por stock.
 function marcarAgotado($pdo, $idProducto) {
     $estado = nombreEstadoProducto($pdo, $idProducto);
     if ($estado === 'Descontinuado') {
@@ -127,7 +137,7 @@ function marcarAgotado($pdo, $idProducto) {
         ->execute([':e' => buscarEstadoProductoId($pdo, 'Agotado'), ':id' => $idProducto]);
 }
 
-// Descontinua un producto (permanente) y desactiva su descuento activo si lo tiene
+// Descontinuo un producto de forma permanente y, si tiene descuento activo, lo desactivo.
 function descontinuarProducto($pdo, $idProducto) {
     $estado = nombreEstadoProducto($pdo, $idProducto);
     if ($estado === 'Descontinuado') {
@@ -135,7 +145,6 @@ function descontinuarProducto($pdo, $idProducto) {
     }
     $pdo->beginTransaction();
     try {
-        // Desactivar cualquier descuento activo del producto
         $pdo->prepare("UPDATE descuento SET id_Estado_Desc =
                          (SELECT id_Estado_Desc FROM estado_descuento WHERE Nombre = 'Inactivo')
                        WHERE id_Producto = :id AND id_Estado_Desc =
@@ -150,38 +159,7 @@ function descontinuarProducto($pdo, $idProducto) {
     }
 }
 
-// Indica si el producto tiene ventas registradas
-function productoTieneVentas($pdo, $idProducto) {
-    $stmt = $pdo->prepare("SELECT COUNT(*) FROM detalle_venta dv
-                           JOIN inventario i ON i.id_Inventario = dv.id_Inventario
-                           WHERE i.id_Producto = :id");
-    $stmt->execute([':id' => $idProducto]);
-    return $stmt->fetchColumn() > 0;
-}
-
-// Elimina un producto: solo si esta Descontinuado y no tiene ventas
-function eliminarProducto($pdo, $idProducto) {
-    $estado = nombreEstadoProducto($pdo, $idProducto);
-    if ($estado !== 'Descontinuado') {
-        throw new Exception('Solo se pueden eliminar productos descontinuados');
-    }
-    if (productoTieneVentas($pdo, $idProducto)) {
-        throw new Exception('No se puede eliminar un producto que tiene ventas registradas');
-    }
-    $pdo->beginTransaction();
-    try {
-        // Quitar dependencias que no son ventas: descuentos e inventario sin ventas
-        $pdo->prepare("DELETE FROM descuento WHERE id_Producto = :id")->execute([':id' => $idProducto]);
-        $pdo->prepare("DELETE FROM inventario WHERE id_Producto = :id")->execute([':id' => $idProducto]);
-        $pdo->prepare("DELETE FROM producto WHERE id_Producto = :id")->execute([':id' => $idProducto]);
-        $pdo->commit();
-    } catch (Exception $e) {
-        $pdo->rollBack();
-        throw $e;
-    }
-}
-
-// Busca el descuento activo y vigente de un producto (estado Activo y fecha de hoy en el rango)
+// Busco el descuento vigente: que este en estado Activo y que hoy caiga dentro de su rango de fechas.
 function buscarDescuentoActivo($pdo, $idProducto) {
     $stmt = $pdo->prepare("SELECT d.*, td.Nombre AS TipoDescuento
                            FROM descuento d
@@ -196,7 +174,7 @@ function buscarDescuentoActivo($pdo, $idProducto) {
     return $fila ?: null;
 }
 
-// Registra un descuento para un producto, con todas las reglas del original
+// Registro un descuento para un producto validando todas las reglas de negocio.
 function registrarDescuento($pdo, $datos) {
     $idProducto = (int)$datos['id_Producto'];
     $producto = buscarProducto($pdo, $idProducto);
@@ -216,7 +194,7 @@ function registrarDescuento($pdo, $datos) {
         throw new Exception('La fecha de fin no puede ser anterior a la fecha de inicio');
     }
 
-    // Validar el valor segun el tipo (Porcentaje < 100; Valor Fijo < precio base)
+    // Segun el tipo valido el valor: en Porcentaje debe ser menor a 100 y en Valor Fijo menor al precio base.
     $valor = (float)$datos['valor'];
     $tipoNombre = tipoDescuentoNombre($pdo, (int)$datos['id_Tipo_Desc']);
     if ($tipoNombre === 'Porcentaje') {
@@ -248,7 +226,7 @@ function tipoDescuentoNombre($pdo, $idTipo) {
     return $stmt->fetchColumn();
 }
 
-// Validacion de fecha simple AAAA-MM-DD (para no depender de includes externos aqui)
+// Valido la fecha en formato AAAA-MM-DD aqui mismo para no depender de includes externos.
 function fechaValidaStr($fecha) {
     $d = DateTime::createFromFormat('Y-m-d', $fecha);
     return $d && $d->format('Y-m-d') === $fecha;

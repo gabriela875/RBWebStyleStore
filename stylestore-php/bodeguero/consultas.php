@@ -1,5 +1,13 @@
 <?php
-// Consultas del Bodeguero: entradas de mercancia.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Consultas del Bodeguero: aqui reviso las entradas de mercancia.
 require_once __DIR__ . '/../includes/proteger.php';
 protegerPagina('Bodeguero');
 

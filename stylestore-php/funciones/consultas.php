@@ -1,12 +1,19 @@
 <?php
-// Consultas (reportes) por rol. Reutiliza funciones de ventas y mercancia.
-// Traducido de ConsultaService.java.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Armo las consultas (reportes) por rol reutilizando funciones de ventas y mercancia.
 
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/ventas.php';     // listarVentas, listarAnulaciones
 require_once __DIR__ . '/mercancia.php';   // listarEntradas
 
-// Ventas pendientes que llevan mas de 24 horas (regla del manual: expiran a las 24h)
+// Busco las ventas pendientes con mas de 24 horas, porque segun el manual vencen a las 24h.
 function consultarVentasVencidas($pdo) {
     $sql = "SELECT v.id_Venta, v.Fecha_hora, v.Total,
                    CONCAT(c.Nombre,' ',c.Apellido) AS Cliente,
@@ -20,7 +27,7 @@ function consultarVentasVencidas($pdo) {
     return $pdo->query($sql)->fetchAll();
 }
 
-// Resumen de entradas por proveedor (historial de abastecimiento)
+// Devuelvo el historial de entradas de mercancia por proveedor.
 function consultarEntradas($pdo) {
     return listarEntradas($pdo);
 }

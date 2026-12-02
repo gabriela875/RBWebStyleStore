@@ -1,7 +1,16 @@
 <?php
-// Endpoint AJAX del modulo de proveedores. Devuelve JSON. Solo Administrador.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Endpoint AJAX de proveedores que responde en JSON; solo lo dejo entrar al Administrador.
 require_once __DIR__ . '/../includes/proteger.php';
 require_once __DIR__ . '/../includes/validaciones.php';
+require_once __DIR__ . '/../includes/errores.php';
 require_once __DIR__ . '/../funciones/proveedores.php';
 
 protegerApi('Administrador');
@@ -14,7 +23,9 @@ try {
     switch ($accion) {
 
         case 'listar':
-            echo json_encode(['ok' => true, 'datos' => listarProveedores($pdo)]);
+            $buscar = trim($_POST['buscar'] ?? $_GET['buscar'] ?? '');
+            $estado = trim($_POST['estado'] ?? $_GET['estado'] ?? '');
+            echo json_encode(['ok' => true, 'datos' => listarProveedores($pdo, $buscar, $estado)]);
             break;
 
         case 'obtener':
@@ -31,7 +42,6 @@ try {
                 'telefono' => trim($_POST['telefono'] ?? ''),
                 'correo'   => trim($_POST['correo'] ?? ''),
             ];
-            // Validaciones de servidor
             $error = primerError([
                 ['condicion' => requerido($datos['nombre']),                                      'mensaje' => 'El nombre es obligatorio'],
                 ['condicion' => requerido($datos['telefono']) && soloNumeros($datos['telefono']), 'mensaje' => 'El teléfono solo puede contener números'],
@@ -49,9 +59,14 @@ try {
             }
             break;
 
-        case 'eliminar':
-            eliminarProveedor($pdo, (int)($_POST['id'] ?? 0));
-            echo json_encode(['ok' => true, 'mensaje' => 'Proveedor eliminado correctamente']);
+        case 'activar':
+            activarProveedor($pdo, (int)($_POST['id'] ?? 0));
+            echo json_encode(['ok' => true, 'mensaje' => 'Proveedor activado correctamente']);
+            break;
+
+        case 'desactivar':
+            desactivarProveedor($pdo, (int)($_POST['id'] ?? 0));
+            echo json_encode(['ok' => true, 'mensaje' => 'Proveedor desactivado correctamente']);
             break;
 
         default:
@@ -59,7 +74,7 @@ try {
     }
 
 } catch (PDOException $e) {
-    echo json_encode(['ok' => false, 'mensaje' => 'Error de base de datos']);
+    echo json_encode(respuestaErrorBD($e, 'proveedores/' . $accion));
 } catch (Exception $e) {
     echo json_encode(['ok' => false, 'mensaje' => $e->getMessage()]);
 }

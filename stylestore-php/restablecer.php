@@ -1,5 +1,13 @@
 <?php
-// Definir una nueva contrasena usando el token recibido por el enlace.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Pantalla donde defino una nueva contrasena usando el token que llego por el enlace.
 require_once __DIR__ . '/includes/sesion.php';
 require_once __DIR__ . '/includes/validaciones.php';
 require_once __DIR__ . '/funciones/recuperacion.php';
@@ -8,7 +16,7 @@ $mensajeError = null;
 $mensajeExito = null;
 $tokenValido = false;
 
-// El token llega por GET (al abrir el enlace) y se reenvia por POST (al guardar)
+// El token me llega por GET al abrir el enlace y lo reenvio por POST al guardar la contrasena
 $token = $_POST['token'] ?? $_GET['token'] ?? '';
 
 try {
@@ -27,10 +35,10 @@ try {
         } else {
             restablecerConToken($pdo, $token, $nueva);
             $mensajeExito = 'Tu contraseña fue actualizada. Ya puedes iniciar sesión.';
-            $tokenValido = false; // ya se uso
+            $tokenValido = false; // lo marco invalido porque el token ya quedo usado
         }
     } else {
-        // Primera carga: validar que el token sirva
+        // En la primera carga (GET) solo reviso que el token sirva antes de mostrar el formulario
         $tokenValido = validarToken($pdo, $token) !== null;
         if (!$tokenValido) {
             $mensajeError = 'El enlace no es válido o ya expiró. Solicita uno nuevo.';

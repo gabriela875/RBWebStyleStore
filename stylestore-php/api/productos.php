@@ -1,17 +1,26 @@
 <?php
-// Endpoint AJAX del modulo de productos. Devuelve JSON.
-// Administrador: todas las acciones. Bodeguero: solo marcar agotado y descontinuar.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Endpoint AJAX de productos que responde en JSON.
+// Al Administrador le dejo todas las acciones; al Bodeguero solo marcar agotado y descontinuar.
 require_once __DIR__ . '/../includes/proteger.php';
 require_once __DIR__ . '/../includes/validaciones.php';
+require_once __DIR__ . '/../includes/errores.php';
 require_once __DIR__ . '/../funciones/productos.php';
 
-// Exigir al menos sesion de Admin o Bodeguero; el detalle por accion se valida abajo
+// Primero exijo sesion de Admin o Bodeguero; el permiso fino por accion lo reviso mas abajo
 protegerApi(['Administrador', 'Bodeguero']);
 
 $accion = $_POST['accion'] ?? $_GET['accion'] ?? '';
 $cargo  = empleadoActivoCargo();
 
-// Acciones que el Bodeguero SI puede hacer; el resto son solo del Administrador
+// Estas son las unicas acciones que le permito al Bodeguero; el resto quedan solo para el Administrador
 $accionesBodeguero = ['listar', 'obtener', 'marcar_agotado', 'descontinuar'];
 if ($cargo === 'Bodeguero' && !in_array($accion, $accionesBodeguero, true)) {
     echo json_encode(['ok' => false, 'mensaje' => 'No tiene permiso para esta acción']);
@@ -86,11 +95,6 @@ try {
             echo json_encode(['ok' => true, 'mensaje' => 'Producto descontinuado correctamente']);
             break;
 
-        case 'eliminar':
-            eliminarProducto($pdo, (int)($_POST['id'] ?? 0));
-            echo json_encode(['ok' => true, 'mensaje' => 'Producto eliminado correctamente']);
-            break;
-
         case 'registrar_descuento':
             $datos = [
                 'id_Producto'  => (int)($_POST['id_Producto'] ?? 0),
@@ -116,7 +120,7 @@ try {
     }
 
 } catch (PDOException $e) {
-    echo json_encode(['ok' => false, 'mensaje' => 'Error de base de datos']);
+    echo json_encode(respuestaErrorBD($e, 'productos/' . $accion));
 } catch (Exception $e) {
     echo json_encode(['ok' => false, 'mensaje' => $e->getMessage()]);
 }

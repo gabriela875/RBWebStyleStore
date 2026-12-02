@@ -196,3 +196,53 @@ Cada tarea termina con: prueba en XAMPP por parte del usuario, actualización de
 Antes de escribir cada módulo se leen en `referencia-jsf/` sus `service`, `repository` y `bean`,
 y se traducen tal cual las validaciones, mensajes y reglas (contrastados con el manual). Si algo no
 es claro, se consulta al usuario antes de cambiarlo.
+
+---
+
+# ENTREGA FINAL — Diseño adicional
+
+## Perfiles finales
+- **Administrador**: panel completo (CRUDs, catálogos, consulta de operaciones, reportes).
+- **Vendedor** (perfil de usuario final): flujo de venta completo + recibo en PDF.
+- **Bodeguero**: entradas e inventario + sus consultas.
+
+## Base de datos (migración final)
+- Nueva tabla `estado_proveedor (id_Estado_Prov PK AI, Nombre VARCHAR(20) UNIQUE)` con 'Activo' e 'Inactivo'.
+- `proveedor` gana `id_Estado_Prov INT NOT NULL` con FK; los existentes = Activo.
+- Se entrega `database/migracion_final.sql` (ALTER + INSERT) para bases ya importadas, y se actualiza
+  `database/bd_stylestore.sql`. Sigue en 3FN: `estado_proveedor` es tabla de catálogo (id + nombre)
+  y `proveedor.id_Estado_Prov` depende solo de la PK del proveedor.
+
+## PDF en el cliente (jsPDF 1.2.4 + AutoTable 2.3.2)
+- Scripts locales en `libs/jspdf/` cargados con `<script src>` (sin CDN). API exacta:
+  `var pdf = new jsPDF(); pdf.text(20,20,'Titulo'); pdf.autoTable(columnas, datos, {margin:{top:25}}); pdf.save('nombre.pdf');`
+- Los datos vienen de PHP (JSON por API o incrustados con `json_encode`), nunca texto a mano.
+- `assets/js/pdf.js`: helper `descargarPDF(titulo, columnas, datos, nombreArchivo, lineasEncabezado)`.
+
+## Recibo (`recibo.php`)
+- Página protegida (Vendedor dueño o Administrador). Solo ventas Completadas. Muestra el recibo en
+  HTML y botón "Descargar PDF". Al completar la venta, el front redirige/abre `recibo.php?id=...`.
+
+## Reportes (`admin/reportes.php`, `api/reportes.php`, `funciones/reportes.php`)
+- Un selector de tipo de reporte y un panel de filtros que cambia según el tipo.
+- `funciones/reportes.php`: una función por reporte, todas con consultas preparadas y marcadores
+  únicos. El ordenamiento se restringe a listas blancas de columnas.
+- Rango de fechas resuelto en servidor: hoy, semana, quincena, mes, personalizado.
+- Versión acotada para Vendedor/Bodeguero dentro de su `consultas.php`.
+
+## Buscadores
+- Cada listado del admin acepta `buscar` (LIKE preparado) y, donde aplique, `estado`. La búsqueda se
+  resuelve en el servidor dentro de la función `listar*` correspondiente.
+
+## Catálogos (`admin/catalogos.php`, `api/catalogos.php`, `funciones/catalogos.php`)
+- Lista blanca fija de tablas de catálogo con su PK, columna y largo. El usuario elige una clave de
+  esa lista; el nombre real de la tabla nunca llega del cliente. Valores "protegidos" (usados por
+  nombre en el código) no se pueden renombrar.
+
+## Consulta de operaciones (`admin/operaciones.php`, `api/operaciones.php`)
+- Solo lectura con buscador y detalle para venta, detalle_venta, pago, anulacion_venta,
+  entrada_mercancia, detalle_entrada, ajuste_inventario, inventario.
+
+## Regla transversal nueva
+- **Nunca repetir un marcador con nombre en una misma consulta** (con `EMULATE_PREPARES=false` PDO
+  no lo permite). Si un valor se usa dos veces, se pasan dos marcadores (`:c1`, `:c2`).

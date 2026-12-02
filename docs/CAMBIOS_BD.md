@@ -116,3 +116,27 @@ otras violaciones de 3FN que requieran cambiar la estructura.** Observaciones:
 
 > Si más adelante aparece alguna otra situación que parezca violar la 3FN, se reportará **antes** de
 > cambiarla, tal como se acordó.
+
+---
+
+## Entrega final — Baja lógica de proveedores
+
+**Motivo:** en la entrega final se quitó el "Eliminar" de los CRUD. Para dar de baja un proveedor
+sin borrarlo, se añadió una baja lógica igual a la de empleados.
+
+**Cambios:**
+1. Nueva tabla de catálogo `estado_proveedor (id_Estado_Prov PK AI, Nombre VARCHAR(20) UNIQUE)` con
+   los valores `'Activo'` (1) e `'Inactivo'` (2). El código compara por esos nombres exactos.
+2. `proveedor` gana `id_Estado_Prov INT NOT NULL` con llave foránea a `estado_proveedor`. Los
+   proveedores que ya existían quedan como **Activo**.
+
+**Comportamiento:** un proveedor **Inactivo** no aparece en los selectores de productos nuevos ni de
+entradas de mercancía (se filtran solo los Activos). El resto del catálogo sigue viéndolo en la
+tabla, con su estado y un botón para reactivarlo.
+
+**Cómo aplicarlo:**
+- Base nueva: ya está en `database/bd_stylestore.sql`.
+- Base existente (sin perder datos): ejecutar `database/migracion_final.sql` en phpMyAdmin.
+
+**3FN:** `estado_proveedor` es una tabla de catálogo (id + nombre). `proveedor.id_Estado_Prov` es
+una llave foránea que depende solo de la clave primaria del proveedor. El modelo **sigue en 3FN**.

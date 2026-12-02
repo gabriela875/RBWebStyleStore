@@ -1,5 +1,13 @@
 <?php
-// Endpoint AJAX del modulo de ventas. Devuelve JSON. Administrador y Vendedor.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Endpoint AJAX de ventas: respondo en JSON y solo lo dejo entrar a Administrador y Vendedor.
 require_once __DIR__ . '/../includes/proteger.php';
 require_once __DIR__ . '/../includes/validaciones.php';
 require_once __DIR__ . '/../includes/errores.php';
@@ -102,7 +110,7 @@ try {
             break;
 
         case 'anular':
-            // El vendedor solo anula ventas propias; el admin cualquiera
+            // Al vendedor solo le permito anular sus propias ventas; el admin puede anular cualquiera
             $idVenta = (int)$_POST['id_Venta'];
             if ($cargo === 'Vendedor') {
                 $v = buscarVenta($pdo, $idVenta);
@@ -117,7 +125,7 @@ try {
 
         // --- Historial ---
         case 'listar':
-            // El admin ve todas; el vendedor solo las suyas
+            // Al admin le muestro todas las ventas y al vendedor solo las suyas
             $ventas = ($cargo === 'Administrador') ? listarVentas($pdo) : listarVentas($pdo, $yo);
             echo json_encode(['ok' => true, 'datos' => $ventas]);
             break;
@@ -137,7 +145,7 @@ try {
     echo json_encode(['ok' => false, 'mensaje' => $e->getMessage()]);
 }
 
-// Resumen de una venta (cabecera + detalles + pagos) para refrescar la pantalla
+// Armo el resumen de la venta (cabecera, detalles y pagos) que uso para refrescar la pantalla.
 function resumenVenta($pdo, $idVenta) {
     return [
         'cabecera' => buscarVenta($pdo, $idVenta),

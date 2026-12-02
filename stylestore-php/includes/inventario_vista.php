@@ -1,7 +1,14 @@
 <?php
-// Vista compartida del modulo de inventario (la usan admin y bodeguero).
-// Antes de incluir: $cargo ya protegido; se asume $puedeAjustar (bool) y $base.
-// Tambien necesita $pdo con los productos para el selector.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Vista del modulo de inventario que comparto entre admin y bodeguero.
+// Antes de incluirla doy por hecho que la pagina ya protegio el cargo y definio $puedeAjustar y $base.
 require_once __DIR__ . '/../funciones/productos.php';
 
 $pdoVista = conectar();
@@ -109,7 +116,7 @@ if (formAjuste) {
         if (r.ok) {
             notificarExito(r.mensaje);
             this.reset();
-            // Si el producto consultado coincide, refrescar
+            // Vuelvo a lanzar la consulta para que la tabla muestre el stock ya ajustado
             document.getElementById('form-consulta').dispatchEvent(new Event('submit'));
         } else { alertaError(r.mensaje); }
     });

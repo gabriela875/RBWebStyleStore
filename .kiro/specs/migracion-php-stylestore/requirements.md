@@ -169,3 +169,68 @@ sistema PHP funcione con datos coherentes.
 #### Criterios de aceptación
 1. CUANDO se acceda a la base de datos ENTONCES se usarán consultas preparadas PDO en todo el sistema.
 2. CUANDO se manejen operaciones multi-tabla críticas (ventas, entradas) ENTONCES se usarán transacciones PDO.
+
+---
+
+# ENTREGA FINAL — Requisitos adicionales
+
+## Requisito 11 — Encabezado de integrantes y comentarios
+
+#### Criterios de aceptación
+1. CUANDO exista cualquier archivo PHP/JS/CSS/SQL en `stylestore-php/` (excepto `libs/`) ENTONCES tendrá el encabezado de integrantes al inicio.
+2. CUANDO se revisen comentarios ENTONCES serán mínimos, en primera persona, sin mencionar herramientas ni Java/JSF; solo se tocan comentarios (ninguna línea de código cambia).
+3. CUANDO se ordene la documentación ENTONCES no habrá archivos `.md` dentro de `stylestore-php/` (salvo `libs/PHPMailer/LICENSE`); `CAMBIOS_BD.md` vive en `docs/`.
+
+## Requisito 12 — Corrección de ventas (marcadores repetidos)
+
+#### Criterios de aceptación
+1. CUANDO una consulta use un marcador con nombre ENTONCES aparecerá una sola vez (sin repetir `:c`).
+2. CUANDO `MODO_DESARROLLO` sea true ENTONCES los errores de BD devuelven el mensaje real de PDO en el JSON y se registran con `error_log`.
+
+## Requisito 13 — Quitar "Eliminar" de los CRUD
+
+#### Criterios de aceptación
+1. CUANDO se gestionen Empleados, Proveedores o Productos ENTONCES no habrá acción de eliminar (ni en UI ni en `api/`), y las funciones `eliminar*` se borran.
+2. CUANDO un CRUD necesite dar de baja ENTONCES usará baja lógica (activar/desactivar en empleados y proveedores; descontinuar en productos; descuentos pasan a Inactivo).
+
+## Requisito 14 — Baja lógica de proveedores
+
+#### Criterios de aceptación
+1. CUANDO exista la tabla `estado_proveedor` ENTONCES tendrá `id_Estado_Prov`, `Nombre` UNIQUE con 'Activo' e 'Inactivo'.
+2. CUANDO `proveedor` se actualice ENTONCES tendrá `id_Estado_Prov NOT NULL` con FK; los existentes quedan Activos.
+3. CUANDO un proveedor esté Inactivo ENTONCES no aparecerá en los selectores de productos nuevos ni de entradas de mercancía.
+
+## Requisito 15 — Perfil de usuario (Vendedor) con recibo en PDF
+
+#### Criterios de aceptación
+1. CUANDO el Vendedor complete una venta ENTONCES se abre el recibo (`recibo.php?id=...`) automáticamente.
+2. CUANDO se vea el historial ENTONCES habrá botón "Ver recibo" en ventas Completadas (Vendedor solo las suyas; Administrador todas).
+3. CUANDO se muestre el recibo ENTONCES incluye: StyleStore, número (id venta), fecha/hora, cliente (documento y nombre), vendedor, tabla de productos (producto, talla, color, cantidad, precio unitario, descuento, subtotal), total, pagos (método, referencia, valor) y cambio.
+4. CUANDO se pulse "Descargar PDF" ENTONCES se genera con jsPDF 1.2.4 + AutoTable 2.3.2 locales, desde los mismos datos de la tabla.
+
+## Requisito 16 — Módulo de reportes parametrizable (Administrador)
+
+#### Criterios de aceptación
+1. CUANDO el Administrador abra Reportes ENTONCES elige tipo y filtros, y se genera el informe en pantalla (nombre, filtros aplicados, fecha de generación, usuario, tabla y totales) con "Descargar PDF".
+2. CUANDO elija filtro de fecha ENTONCES podrá usar hoy, esta semana, quincena actual, mes actual o rango personalizado (fin >= inicio).
+3. CUANDO se generen ENTONCES existirán los 10 reportes definidos (ventas por periodo, top N productos, top N clientes, ventas por vendedor, inventario, entradas por proveedor, anulaciones, ajustes, empleados, descuentos).
+4. CUANDO se consulten datos ENTONCES se usan consultas preparadas, ordenamiento solo de una lista permitida, sin marcadores repetidos, con mensaje si no hay resultados.
+5. CUANDO el Vendedor o Bodeguero usen Consultas ENTONCES tienen su versión acotada con filtro por rango de fechas y "Descargar PDF" (Vendedor: sus ventas; Bodeguero: entradas).
+
+## Requisito 17 — Buscadores
+
+#### Criterios de aceptación
+1. CUANDO se liste una tabla en el panel del Administrador ENTONCES habrá buscador en el servidor con LIKE y consulta preparada, y filtro por estado donde exista.
+
+## Requisito 18 — CRUD de clientes y descuentos
+
+#### Criterios de aceptación
+1. CUANDO el Administrador gestione clientes ENTONCES puede crear, editar y buscar.
+2. CUANDO gestione descuentos desde Productos ENTONCES puede crear, editar y desactivar.
+
+## Requisito 19 — Catálogos y consulta de operaciones
+
+#### Criterios de aceptación
+1. CUANDO el Administrador abra Catálogos ENTONCES elige una tabla de una lista permitida fija y puede listar (con buscador), crear y editar; el nombre de tabla nunca viene del usuario.
+2. CUANDO edite un valor usado por nombre en el código ENTONCES no se puede renombrar (solo agregar nuevos); se valida nombre obligatorio, único y con el largo máximo del SQL.
+3. CUANDO se abran las tablas de operaciones ENTONCES son solo consulta con buscador y detalle (inmutables), documentado en `docs/GUIA_CODIGO.md`.

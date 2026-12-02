@@ -1,6 +1,14 @@
 <?php
-// Manejo de la sesion del empleado que inicio sesion.
-// Incluir este archivo al inicio de cada pagina protegida.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Manejo la sesion del empleado que inicio sesion.
+// Incluyo este archivo al inicio de cada pagina protegida.
 
 require_once __DIR__ . '/../config/conexion.php';
 
@@ -11,7 +19,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// Guarda en la sesion los datos del empleado tras un login correcto
+// Tras un login correcto guardo en la sesion los datos del empleado.
 function iniciarSesionEmpleado($empleado) {
     $_SESSION['id_Empleado']  = $empleado['id_Empleado'];
     $_SESSION['usuario']      = $empleado['Usuario'];
@@ -21,19 +29,16 @@ function iniciarSesionEmpleado($empleado) {
     $_SESSION['ultima_actividad'] = time();
 }
 
-// Cierra la sesion por completo
 function cerrarSesion() {
     $_SESSION = [];
     session_destroy();
 }
 
-// Verifica si hay un empleado logueado
 function hayEmpleadoLogueado() {
     return isset($_SESSION['id_Empleado']);
 }
 
-// Cierra la sesion si pasaron mas de 30 minutos sin actividad.
-// Devuelve true si la cerro por inactividad.
+// Si pasaron mas de 30 minutos sin actividad cierro la sesion y devuelvo true.
 function verificarInactividad() {
     if (!hayEmpleadoLogueado()) {
         return false;
@@ -43,12 +48,11 @@ function verificarInactividad() {
         cerrarSesion();
         return true;
     }
-    // Hubo actividad: renovar el contador
+    // Como hubo actividad, renuevo la marca de tiempo para que no expire
     $_SESSION['ultima_actividad'] = time();
     return false;
 }
 
-// Datos rapidos del empleado activo
 function empleadoActivoId()     { return $_SESSION['id_Empleado'] ?? null; }
 function empleadoActivoCargo()  { return $_SESSION['cargo'] ?? null; }
 function empleadoActivoNombre() {

@@ -1,12 +1,19 @@
 <?php
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
 // =============================================================
-//  seed.php - Crea un usuario de prueba por cada rol.
-//  Las contrasenas se guardan cifradas con password_hash.
+//  seed.php - Creo un usuario de prueba por cada rol, con la contrasena ya cifrada.
 //
-//  Ejecutar UNA VEZ abriendo en el navegador:
+//  Lo ejecuto UNA sola vez abriendolo en el navegador:
 //    http://localhost/stylestore-php/database/seed.php
 //
-//  IMPORTANTE: despues de ejecutarlo, BORRA o renombra este archivo.
+//  IMPORTANTE: despues de ejecutarlo lo borro o lo renombro por seguridad.
 // =============================================================
 
 require_once __DIR__ . '/../config/conexion.php';
@@ -34,7 +41,7 @@ try {
     foreach ($usuarios as $u) {
         list($usuario, $pass, $nombre, $apellido, $doc, $correo, $cargo) = $u;
 
-        // Evitar duplicados si el seed se ejecuta mas de una vez
+        // Reviso que no exista ya, por si corro el seed mas de una vez
         $verif = $pdo->prepare("SELECT COUNT(*) FROM empleados WHERE Usuario = :usuario");
         $verif->execute([':usuario' => $usuario]);
         if ($verif->fetchColumn() > 0) {
@@ -48,7 +55,7 @@ try {
             ':apellido' => $apellido,
             ':correo'   => $correo,
             ':usuario'  => $usuario,
-            ':hash'     => password_hash($pass, PASSWORD_DEFAULT), // contrasena cifrada
+            ':hash'     => password_hash($pass, PASSWORD_DEFAULT),
             ':cargo'    => $cargo,
         ]);
         $creados[] = "Creado: $usuario / $pass";

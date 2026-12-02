@@ -1,6 +1,14 @@
 <?php
-// Vista compartida de entrada de mercancia (la usan admin y bodeguero).
-// Requiere $base definido.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Vista de entrada de mercancia que comparto entre admin y bodeguero.
+// Necesito que la pagina haya definido $base.
 ?>
 
 <div class="card">
@@ -85,7 +93,7 @@ async function cargarCatalogosME() {
         r.colores.map(c => `<option value="${c.id_Color}">${escME(c.Nombre)}</option>`).join('');
 }
 
-// Agregar un producto a la tabla acumulada (validaciones en cliente)
+// Agrego un producto a la tabla acumulada validando primero en el cliente
 document.getElementById('form-item').addEventListener('submit', function (e) {
     e.preventDefault();
     const sel = document.getElementById('me-producto');
@@ -106,7 +114,7 @@ document.getElementById('form-item').addEventListener('submit', function (e) {
     ]);
     if (error) { alertaError(error); return; }
 
-    // Validar en cliente que el producto sea del proveedor elegido (el servidor tambien lo valida)
+    // Aqui en el cliente reviso que el producto sea del proveedor elegido; el servidor lo vuelve a validar
     const opt = sel.options[sel.selectedIndex];
     if (opt.dataset.prov !== idProveedor) {
         alertaError('El producto no pertenece al proveedor seleccionado'); return;
@@ -141,7 +149,7 @@ function pintarItems() {
 
 function quitarItem(idx) { items.splice(idx, 1); pintarItems(); }
 
-// Al cambiar el proveedor, limpiamos los items (deben ser del mismo proveedor)
+// Cuando cambio de proveedor limpio los items porque todos deben ser del mismo proveedor
 document.getElementById('me-proveedor').addEventListener('change', function () {
     if (items.length > 0) { items = []; pintarItems(); notificarExito('Se limpió la lista al cambiar de proveedor'); }
 });
@@ -151,7 +159,7 @@ async function registrarEntrada() {
     if (!esRequerido(idProveedor)) { alertaError('Debe seleccionar el proveedor'); return; }
     if (items.length === 0) { alertaError('Debe agregar al menos un producto a la entrada'); return; }
 
-    // Enviar solo los campos que el servidor necesita
+    // Mando solo los campos que el servidor necesita, dejando fuera los que uso para pintar la tabla
     const detalles = items.map(it => ({
         id_Producto: it.id_Producto, id_Talla: it.id_Talla, id_Color: it.id_Color,
         cantidad: it.cantidad, precio_unitario: it.precio_unitario,

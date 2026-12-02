@@ -1,6 +1,13 @@
 <?php
-// Logica de recuperacion de contrasena.
-// El token se guarda SOLO como hash; expira a los 30 minutos y es de un solo uso.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Para recuperar contrasena guardo el token SOLO como hash; lo dejo valido 30 minutos y de un solo uso.
 
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/../libs/PHPMailer/cargar.php';
@@ -10,12 +17,9 @@ use PHPMailer\PHPMailer\Exception as PHPMailerException;
 
 define('MINUTOS_EXPIRA_TOKEN', 30);
 
-// Genera un token de recuperacion para un correo. Devuelve un arreglo:
-//   ['estado' => 'enviado'|'mostrar'|'noexiste', 'enlace' => '...']
-// Por seguridad, si el correo no existe NO se revela: se responde igual que si existiera,
-// pero internamente marcamos 'noexiste' para no crear token.
+// Por seguridad, si el correo no existe no lo revelo: respondo igual que si existiera
+// pero internamente marco 'noexiste' para no crear ningun token.
 function generarRecuperacion($pdo, $correo) {
-    // Buscar empleado activo por correo
     $stmt = $pdo->prepare("SELECT id_Empleado, Nombre FROM empleados WHERE Correo = :correo");
     $stmt->execute([':correo' => $correo]);
     $empleado = $stmt->fetch();
@@ -24,7 +28,7 @@ function generarRecuperacion($pdo, $correo) {
         return ['estado' => 'noexiste', 'enlace' => null];
     }
 
-    // Token aleatorio: se envia el token en claro, se guarda solo su hash
+    // Mando el token en claro por correo pero solo guardo su hash en la base
     $token = bin2hex(random_bytes(32));
     $tokenHash = hash('sha256', $token);
     $expira = date('Y-m-d H:i:s', time() + MINUTOS_EXPIRA_TOKEN * 60);
@@ -36,25 +40,23 @@ function generarRecuperacion($pdo, $correo) {
     $base = defined('URL_BASE') ? URL_BASE : '';
     $enlace = $base . '/restablecer.php?token=' . $token;
 
-    // Intentar enviar el correo
     $enviado = enviarCorreoRecuperacion($correo, $empleado['Nombre'], $enlace);
 
     if ($enviado) {
         return ['estado' => 'enviado', 'enlace' => null];
     }
 
-    // Si fallo el envio y estamos en modo desarrollo, devolvemos el enlace para mostrarlo
+    // Si no pude enviar el correo y estoy en modo desarrollo, devuelvo el enlace para mostrarlo en pantalla
     if (defined('MODO_DESARROLLO') && MODO_DESARROLLO) {
         return ['estado' => 'mostrar', 'enlace' => $enlace];
     }
 
-    // En produccion sin correo: no se puede continuar
+    // En produccion sin correo configurado no puedo seguir
     return ['estado' => 'error', 'enlace' => null];
 }
 
-// Envia el correo con PHPMailer. Devuelve true si se envio, false si fallo.
 function enviarCorreoRecuperacion($para, $nombre, $enlace) {
-    // Si no hay configuracion de correo, no intentamos (fallara a modo desarrollo)
+    // Si no hay correo configurado no intento enviar, asi cae al modo desarrollo
     if (!defined('CORREO_USUARIO') || CORREO_USUARIO === '' || CORREO_USUARIO === 'tucorreo@gmail.com') {
         return false;
     }
@@ -84,11 +86,11 @@ function enviarCorreoRecuperacion($para, $nombre, $enlace) {
         $mail->send();
         return true;
     } catch (PHPMailerException $e) {
-        return false; // el modo desarrollo mostrara el enlace en pantalla
+        return false; // asi el modo desarrollo muestra el enlace en pantalla
     }
 }
 
-// Valida un token recibido por URL. Devuelve el id_Reset/id_Empleado si es valido, o null.
+// Reviso que el token siga siendo valido: sin usar y sin expirar.
 function validarToken($pdo, $token) {
     if (!$token) {
         return null;
@@ -101,7 +103,7 @@ function validarToken($pdo, $token) {
     return $fila ?: null;
 }
 
-// Cambia la contrasena usando un token valido y lo marca como usado (un solo uso).
+// Cambio la contrasena con un token valido y lo marco como usado para que no sirva otra vez.
 function restablecerConToken($pdo, $token, $nuevaContrasena) {
     $reset = validarToken($pdo, $token);
     if (!$reset) {
@@ -110,13 +112,11 @@ function restablecerConToken($pdo, $token, $nuevaContrasena) {
 
     $pdo->beginTransaction();
     try {
-        // Actualizar la contrasena del empleado
         $pdo->prepare("UPDATE empleados SET Contrasena = :hash WHERE id_Empleado = :id")
             ->execute([
                 ':hash' => password_hash($nuevaContrasena, PASSWORD_DEFAULT),
                 ':id'   => $reset['id_Empleado'],
             ]);
-        // Marcar el token como usado
         $pdo->prepare("UPDATE password_reset SET Usado = 1 WHERE id_Reset = :id")
             ->execute([':id' => $reset['id_Reset']]);
         $pdo->commit();

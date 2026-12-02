@@ -1,4 +1,12 @@
 <?php
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
 // Encabezado comun: header + menu lateral segun el cargo.
 // Antes de incluirlo, la pagina debe definir:
 //   $tituloPagina   (string) titulo que se muestra arriba del contenido
@@ -13,8 +21,7 @@ $nombre = empleadoActivoNombre();
 $base   = defined('URL_BASE') ? URL_BASE : '';
 $activo = $itemActivo ?? '';
 
-// Menus por rol: [etiqueta, url, clave_activo], y los encabezados de seccion.
-// Se respeta el mismo menu del proyecto original (plantilla.xhtml).
+// Armo los menus por rol; cada item es [etiqueta, url, clave_activo] y 'seccion' marca un encabezado.
 $menus = [
     'Administrador' => [
         ['seccion', 'Gestión'],

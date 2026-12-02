@@ -1,5 +1,13 @@
 <?php
-// Pagina de gestion de proveedores (CRUD en una sola pagina). Solo Administrador.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Pagina donde gestiono los proveedores (todo el CRUD en una sola pagina); solo entra el Administrador.
 require_once __DIR__ . '/../includes/proteger.php';
 protegerPagina('Administrador');
 
@@ -41,13 +49,27 @@ require __DIR__ . '/../includes/encabezado.php';
     <!-- Tabla -->
     <div class="card">
         <div class="card-titulo">Proveedores registrados</div>
+        <div class="form-grid" style="margin-bottom:16px;">
+            <div class="form-campo">
+                <label class="form-label">Buscar</label>
+                <input type="text" id="f-buscar" class="form-input" placeholder="Nombre, correo o teléfono" oninput="cargarProveedores()" />
+            </div>
+            <div class="form-campo">
+                <label class="form-label">Estado</label>
+                <select id="f-estado" class="form-select" onchange="cargarProveedores()">
+                    <option value="">Todos</option>
+                    <option value="Activo">Activo</option>
+                    <option value="Inactivo">Inactivo</option>
+                </select>
+            </div>
+        </div>
         <div class="tabla-contenedor">
             <table class="tabla">
                 <thead>
-                    <tr><th>Nombre</th><th>Teléfono</th><th>Correo</th><th>Acciones</th></tr>
+                    <tr><th>Nombre</th><th>Teléfono</th><th>Correo</th><th>Estado</th><th>Acciones</th></tr>
                 </thead>
                 <tbody id="tabla-proveedores">
-                    <tr><td colspan="4" class="sin-datos">Cargando...</td></tr>
+                    <tr><td colspan="5" class="sin-datos">Cargando...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -61,20 +83,32 @@ const API = '<?= $base ?>/api/proveedores.php';
 function esc(t) { const d = document.createElement('div'); d.textContent = t ?? ''; return d.innerHTML; }
 
 async function cargarProveedores() {
-    const r = await enviarAccion(API, { accion: 'listar' });
+    const buscar = document.getElementById('f-buscar').value;
+    const estado = document.getElementById('f-estado').value;
+    const r = await enviarAccion(API, { accion: 'listar', buscar, estado });
     const tbody = document.getElementById('tabla-proveedores');
-    if (!r.ok) { tbody.innerHTML = '<tr><td colspan="4" class="sin-datos">Error al cargar</td></tr>'; return; }
-    if (r.datos.length === 0) { tbody.innerHTML = '<tr><td colspan="4" class="sin-datos">Sin proveedores</td></tr>'; return; }
+    if (!r.ok) { tbody.innerHTML = '<tr><td colspan="5" class="sin-datos">Error al cargar</td></tr>'; return; }
+    if (r.datos.length === 0) { tbody.innerHTML = '<tr><td colspan="5" class="sin-datos">Sin resultados</td></tr>'; return; }
 
-    tbody.innerHTML = r.datos.map(p => `<tr>
-        <td>${esc(p.Nombre)}</td>
-        <td>${esc(p.Telefono)}</td>
-        <td>${esc(p.Correo)}</td>
-        <td><div class="acciones">
-            <button class="btn-tabla" title="Editar" onclick="editar(${p.id_Proveedor})">✎ Editar</button>
-            <button class="btn-tabla-peligro" title="Eliminar" onclick="eliminar(${p.id_Proveedor}, '${esc(p.Nombre).replace(/'/g,'')}')">🗑 Eliminar</button>
-        </div></td>
-    </tr>`).join('');
+    tbody.innerHTML = r.datos.map(p => {
+        const badge = p.Estado === 'Activo'
+            ? '<span class="badge badge-activo">Activo</span>'
+            : '<span class="badge badge-inactivo">Inactivo</span>';
+        const nombre = esc(p.Nombre).replace(/'/g, '');
+        const accionEstado = p.Estado === 'Activo'
+            ? `<button class="btn-tabla-peligro" onclick="cambiarEstado(${p.id_Proveedor},'desactivar','${nombre}')">Desactivar</button>`
+            : `<button class="btn-tabla" onclick="cambiarEstado(${p.id_Proveedor},'activar','${nombre}')">Activar</button>`;
+        return `<tr>
+            <td>${esc(p.Nombre)}</td>
+            <td>${esc(p.Telefono)}</td>
+            <td>${esc(p.Correo)}</td>
+            <td>${badge}</td>
+            <td><div class="acciones">
+                <button class="btn-tabla" onclick="editar(${p.id_Proveedor})">Editar</button>
+                ${accionEstado}
+            </div></td>
+        </tr>`;
+    }).join('');
 }
 
 document.getElementById('form-proveedor').addEventListener('submit', async function (e) {
@@ -120,10 +154,13 @@ function cancelarEdicion() {
     document.getElementById('btn-cancelar').classList.add('oculto');
 }
 
-async function eliminar(id, nombre) {
-    const ok = await confirmar('¿Dar de baja al proveedor ' + nombre + '?', 'Eliminar proveedor');
+async function cambiarEstado(id, accion, nombre) {
+    const texto = accion === 'desactivar'
+        ? '¿Desactivar al proveedor ' + nombre + '? No aparecerá al crear productos ni entradas.'
+        : '¿Activar al proveedor ' + nombre + '?';
+    const ok = await confirmar(texto);
     if (!ok) return;
-    const r = await enviarAccion(API, { accion: 'eliminar', id });
+    const r = await enviarAccion(API, { accion, id });
     if (r.ok) { notificarExito(r.mensaje); cargarProveedores(); } else { alertaError(r.mensaje); }
 }
 

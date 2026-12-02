@@ -1,11 +1,19 @@
 <?php
-// CRUD de empleados (usuarios del sistema). Solo lo usa el Administrador.
-// Traducido de EmpleadoService.java / EmpleadoBean.java, con las reglas del manual.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Manejo el CRUD de empleados (los usuarios del sistema); esto solo lo usa el Administrador.
+
 
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/auth.php'; // para desbloquearCuenta()
 
-// Lista todos los empleados con su cargo y estados (ordenados por apellido, como el original)
+// Listo los empleados resolviendo su cargo y sus estados.
 function listarEmpleados($pdo) {
     $sql = "SELECT e.id_Empleado, e.Num_Documento, e.Nombre, e.Apellido, e.Correo, e.Usuario,
                    e.Intentos_fallidos, c.Tipo AS Cargo,
@@ -18,7 +26,7 @@ function listarEmpleados($pdo) {
     return $pdo->query($sql)->fetchAll();
 }
 
-// Busca un empleado por id (para cargar el formulario de edicion)
+// Busco un empleado por id para cargar el formulario de edicion.
 function buscarEmpleado($pdo, $id) {
     $stmt = $pdo->prepare("SELECT e.*, c.Tipo AS Cargo FROM empleados e
                            JOIN cargo c ON c.id_Cargo = e.id_Cargo
@@ -32,21 +40,18 @@ function listarCargos($pdo) {
     return $pdo->query("SELECT id_Cargo, Tipo FROM cargo ORDER BY id_Cargo")->fetchAll();
 }
 
-// Registra un empleado (lo crea Activo y Desbloqueado, como el original)
+// Registro un empleado y lo dejo Activo y Desbloqueado.
 function registrarEmpleado($pdo, $datos) {
-    // Documento unico
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM empleados WHERE Num_Documento = :doc");
     $stmt->execute([':doc' => $datos['documento']]);
     if ($stmt->fetchColumn() > 0) {
         throw new Exception('Ya existe un empleado con ese documento');
     }
-    // Usuario unico
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM empleados WHERE Usuario = :usuario");
     $stmt->execute([':usuario' => $datos['usuario']]);
     if ($stmt->fetchColumn() > 0) {
         throw new Exception('El usuario ya está en uso');
     }
-    // Correo unico
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM empleados WHERE Correo = :correo");
     $stmt->execute([':correo' => $datos['correo']]);
     if ($stmt->fetchColumn() > 0) {
@@ -71,10 +76,10 @@ function registrarEmpleado($pdo, $datos) {
     ]);
 }
 
-// Edita los datos de un empleado (sin cambiar la contrasena)
+// Edito los datos de un empleado sin tocar su contrasena.
 function editarEmpleado($pdo, $datos) {
     $id = $datos['id_Empleado'];
-    // Validar duplicados contra OTROS empleados
+    // Reviso duplicados contra los OTROS empleados, excluyendo al que estoy editando
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM empleados WHERE Num_Documento = :doc AND id_Empleado <> :id");
     $stmt->execute([':doc' => $datos['documento'], ':id' => $id]);
     if ($stmt->fetchColumn() > 0) {
@@ -105,7 +110,7 @@ function editarEmpleado($pdo, $datos) {
         ]);
 }
 
-// Cuenta ventas pendientes del empleado (regla del original para desactivar)
+// Cuento las ventas pendientes del empleado para decidir si puedo desactivarlo.
 function empleadoTieneVentasPendientes($pdo, $id) {
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM venta v
                            JOIN estado_venta ev ON ev.id_Estado_Venta = v.id_Estado_Venta
@@ -114,7 +119,7 @@ function empleadoTieneVentasPendientes($pdo, $id) {
     return $stmt->fetchColumn() > 0;
 }
 
-// Desactiva un empleado (no se puede si tiene ventas pendientes)
+// Desactivo un empleado, pero no lo permito si todavia tiene ventas pendientes.
 function desactivarEmpleado($pdo, $id) {
     if (empleadoTieneVentasPendientes($pdo, $id)) {
         throw new Exception('El empleado tiene ventas pendientes. Anúlelas antes de desactivarlo');
@@ -125,7 +130,6 @@ function desactivarEmpleado($pdo, $id) {
         ->execute([':id' => $id]);
 }
 
-// Activa un empleado
 function activarEmpleado($pdo, $id) {
     $pdo->prepare("UPDATE empleados SET id_Estado_Emp =
                      (SELECT id_Estado_Emp FROM estado_empleado WHERE Nombre = 'Activo')
@@ -133,26 +137,4 @@ function activarEmpleado($pdo, $id) {
         ->execute([':id' => $id]);
 }
 
-// Indica si el empleado tiene movimientos (ventas, entradas o ajustes)
-function empleadoTieneMovimientos($pdo, $id) {
-    $stmt = $pdo->prepare("SELECT
-        (SELECT COUNT(*) FROM venta WHERE id_Empleado = :id1) +
-        (SELECT COUNT(*) FROM entrada_mercancia WHERE id_Empleado = :id2) +
-        (SELECT COUNT(*) FROM ajuste_inventario WHERE id_Empleado = :id3) AS total");
-    $stmt->execute([':id1' => $id, ':id2' => $id, ':id3' => $id]);
-    return (int)$stmt->fetchColumn() > 0;
-}
 
-// Elimina un empleado.
-// Borrado REAL solo si no tiene ventas, entradas ni ajustes; si los tiene, solo se desactiva.
-// Devuelve 'eliminado' o 'desactivado' para avisar al usuario.
-function eliminarEmpleado($pdo, $id) {
-    if (empleadoTieneMovimientos($pdo, $id)) {
-        desactivarEmpleado($pdo, $id);
-        return 'desactivado';
-    }
-    // Borrar tokens de recuperacion asociados para no romper la FK
-    $pdo->prepare("DELETE FROM password_reset WHERE id_Empleado = :id")->execute([':id' => $id]);
-    $pdo->prepare("DELETE FROM empleados WHERE id_Empleado = :id")->execute([':id' => $id]);
-    return 'eliminado';
-}

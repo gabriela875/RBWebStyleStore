@@ -1,5 +1,13 @@
 <?php
-// Vista compartida de "Nueva venta" (la usan vendedor y admin). Requiere $base.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Vista de "Nueva venta" que comparto entre vendedor y admin; necesito que la pagina defina $base.
 ?>
 
 <!-- Paso 1: Cliente -->
@@ -156,7 +164,7 @@ async function buscarCliente() {
         document.getElementById('cli-nuevo').classList.add('oculto');
         await crearVenta();
     } else {
-        // No existe: ofrecer alta
+        // Si el cliente no existe, muestro el formulario para darlo de alta en el momento
         document.getElementById('cli-nuevo').classList.remove('oculto');
         document.getElementById('cli-info').classList.add('oculto');
     }
@@ -194,7 +202,7 @@ function mostrarClienteVinculado(nombre) {
 }
 
 async function crearVenta() {
-    if (idVentaActual) return; // ya hay una venta en curso
+    if (idVentaActual) return; // si ya tengo una venta en curso no creo otra
     const r = await enviarAccion(API_V, { accion: 'crear_venta', id_Cliente: idClienteActual });
     if (r.ok) { idVentaActual = r.id_Venta; document.getElementById('venta-area').classList.remove('oculto'); refrescar(); }
     else { alertaError(r.mensaje); }
@@ -213,7 +221,6 @@ async function agregarProducto() {
     ]);
     if (error) { alertaError(error); return; }
 
-    // Buscar la combinacion de inventario
     const inv = await enviarAccion(API_V, { accion: 'buscar_inventario', id_Producto: idProducto, id_Talla: idTalla, id_Color: idColor });
     if (!inv.ok) { alertaError(inv.mensaje); return; }
 

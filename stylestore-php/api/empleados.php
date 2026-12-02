@@ -1,7 +1,16 @@
 <?php
-// Endpoint AJAX del modulo de empleados. Devuelve JSON. Solo Administrador.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Endpoint AJAX de empleados que responde en JSON; solo lo dejo entrar al Administrador.
 require_once __DIR__ . '/../includes/proteger.php';
 require_once __DIR__ . '/../includes/validaciones.php';
+require_once __DIR__ . '/../includes/errores.php';
 require_once __DIR__ . '/../funciones/empleados.php';
 
 protegerApi('Administrador');
@@ -22,7 +31,7 @@ try {
             if (!$emp) {
                 echo json_encode(['ok' => false, 'mensaje' => 'Empleado no encontrado']);
             } else {
-                // No enviamos el hash de la contrasena al cliente
+                // Nunca mando el hash de la contrasena al cliente
                 unset($emp['Contrasena']);
                 echo json_encode(['ok' => true, 'datos' => $emp]);
             }
@@ -39,7 +48,7 @@ try {
                 'id_Cargo'  => (int)($_POST['id_Cargo'] ?? 0),
             ];
 
-            // Validaciones de servidor comunes
+            // Estas reglas las uso igual para crear y para editar
             $reglas = [
                 ['condicion' => requerido($datos['nombre']) && soloLetras($datos['nombre']),        'mensaje' => 'El nombre solo puede contener letras'],
                 ['condicion' => requerido($datos['apellido']) && soloLetras($datos['apellido']),    'mensaje' => 'El apellido solo puede contener letras'],
@@ -80,21 +89,12 @@ try {
             echo json_encode(['ok' => true, 'mensaje' => 'Cuenta desbloqueada correctamente']);
             break;
 
-        case 'eliminar':
-            $r = eliminarEmpleado($pdo, (int)($_POST['id'] ?? 0));
-            if ($r === 'eliminado') {
-                echo json_encode(['ok' => true, 'mensaje' => 'Empleado eliminado correctamente']);
-            } else {
-                echo json_encode(['ok' => true, 'mensaje' => 'El empleado tiene movimientos registrados, por lo que fue desactivado en lugar de eliminado']);
-            }
-            break;
-
         default:
             echo json_encode(['ok' => false, 'mensaje' => 'Acción no válida']);
     }
 
 } catch (PDOException $e) {
-    echo json_encode(['ok' => false, 'mensaje' => 'Error de base de datos']);
+    echo json_encode(respuestaErrorBD($e, 'empleados/' . $accion));
 } catch (Exception $e) {
     echo json_encode(['ok' => false, 'mensaje' => $e->getMessage()]);
 }

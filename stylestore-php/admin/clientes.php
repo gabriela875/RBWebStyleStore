@@ -1,5 +1,13 @@
 <?php
-// Pagina de clientes (consultar y editar). Solo Administrador.
+/*
+ * StyleStore - Programacion Web
+ * Integrantes:
+ *   REYES LUNA GABRIELA - 20241578123
+ *   FARFAN MAURICIO ERICK - 20241578110
+ *   SUAREZ RINCON PEDRO - 20241578103
+ *   BALDERRAMA KAROL DANIELA - 20241578038
+ */
+// Pagina de clientes donde consulto y edito; solo entra el Administrador.
 require_once __DIR__ . '/../includes/proteger.php';
 require_once __DIR__ . '/../funciones/clientes.php';
 protegerPagina('Administrador');
