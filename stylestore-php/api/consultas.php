@@ -9,6 +9,7 @@
  */
 // Endpoint AJAX de consultas (reportes) que responde en JSON; cada rol ve solo lo que le toca.
 require_once __DIR__ . '/../includes/proteger.php';
+require_once __DIR__ . '/../includes/validaciones.php';
 require_once __DIR__ . '/../includes/errores.php';
 require_once __DIR__ . '/../funciones/consultas.php';
 
@@ -29,13 +30,26 @@ if (!in_array($accion, $permisos[$cargo] ?? [], true)) {
     exit;
 }
 
+// Reviso el rango de fechas opcional (lo usan las consultas del vendedor y del bodeguero).
+$desde = trim($_POST['desde'] ?? '');
+$hasta = trim($_POST['hasta'] ?? '');
+if ($desde !== '' || $hasta !== '') {
+    if (!fechaValida($desde) || !fechaValida($hasta)) {
+        echo json_encode(['ok' => false, 'mensaje' => 'Debe indicar un rango de fechas válido']);
+        exit;
+    }
+    if ($hasta < $desde) {
+        echo json_encode(['ok' => false, 'mensaje' => 'La fecha fin no puede ser anterior a la fecha inicio']);
+        exit;
+    }
+}
+
 try {
     $pdo = conectar();
 
     switch ($accion) {
         case 'mis_ventas':
-            // Aqui devuelvo solo las ventas del empleado logueado, sea vendedor o admin
-            echo json_encode(['ok' => true, 'datos' => listarVentas($pdo, $yo)]);
+            echo json_encode(['ok' => true, 'datos' => consultarMisVentasRango($pdo, $yo, $desde, $hasta)]);
             break;
         case 'todas_ventas':
             echo json_encode(['ok' => true, 'datos' => listarVentas($pdo)]);
@@ -47,7 +61,7 @@ try {
             echo json_encode(['ok' => true, 'datos' => consultarVentasVencidas($pdo)]);
             break;
         case 'entradas':
-            echo json_encode(['ok' => true, 'datos' => consultarEntradas($pdo)]);
+            echo json_encode(['ok' => true, 'datos' => consultarEntradasRango($pdo, $desde, $hasta)]);
             break;
         default:
             echo json_encode(['ok' => false, 'mensaje' => 'Acción no válida']);
