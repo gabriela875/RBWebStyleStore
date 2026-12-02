@@ -63,6 +63,14 @@ Cambia `C:\ruta\a\tu\repo` por la ruta real donde clonaste el repositorio. La UR
 5. Si todo salió bien, verás a la izquierda una base de datos llamada **`bd_stylestore`** con sus
    tablas. El script crea la base de datos solo si no existe, así que no necesitas crearla a mano.
 
+### Si ya tenías la base importada de una entrega anterior
+No reimportes todo (perderías tus datos). En su lugar, importa **solo** la migración de la entrega
+final, que agrega la baja lógica de proveedores sin borrar nada:
+1. En phpMyAdmin, selecciona a la izquierda la base **`bd_stylestore`**.
+2. Pestaña **Importar** → **Seleccionar archivo** → elige `stylestore-php\database\migracion_final.sql`.
+3. **Continuar**. Esto crea la tabla `estado_proveedor` y la columna `proveedor.id_Estado_Prov`
+   (tus proveedores actuales quedan como "Activo"). Es seguro ejecutarlo una sola vez.
+
 ---
 
 ## Paso 4 — Configurar la conexión a la base de datos
@@ -141,6 +149,25 @@ define('MODO_DESARROLLO', true);
 Cuando está en `true` y el envío del correo falla (o no lo configuraste), el sistema **muestra el
 enlace de recuperación directamente en la pantalla**, para que puedas probar el flujo sin correo.
 En un entorno real, cámbiala a `false`.
+
+---
+
+## Paso 7 — Recibos y reportes en PDF
+
+No hay que instalar ni configurar nada: los PDF se generan **en el navegador** con las librerías
+**jsPDF** y **AutoTable** que ya vienen en `stylestore-php\libs\jspdf\` (archivos locales, sin
+internet). Solo asegúrate de haber copiado esa carpeta junto con el resto del proyecto.
+
+- **Recibo de venta:** al completar una venta (perfil Vendedor) se abre el recibo y puedes pulsar
+  **Descargar PDF**. También hay botón "Ver recibo" en el historial de ventas completadas.
+- **Reportes (Administrador):** menú **Reportes**. Elige el tipo, ajusta los filtros, pulsa
+  **Generar** y luego **Descargar PDF**.
+- **Consultas (Vendedor/Bodeguero):** su menú **Consultas** permite filtrar por rango de fechas y
+  también tiene **Descargar PDF**.
+
+Si el PDF no se genera, abre la consola del navegador (tecla F12, pestaña "Console") y revisa si hay
+un error de carga de `jspdf.min.js` o `jspdf.plugin.autotable.min.js` (normalmente es que la carpeta
+`libs/jspdf` no se copió).
 
 ---
 

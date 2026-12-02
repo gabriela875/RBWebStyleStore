@@ -343,3 +343,60 @@ El endpoint define **qué puede ver cada rol**: el Administrador ve todas las ve
 las anulaciones y las entradas; el Vendedor solo sus ventas; el Bodeguero solo las entradas. Cada
 rol tiene su página (`admin/consultas.php`, `vendedor/consultas.php`, `bodeguero/consultas.php`) que
 muestra sus tablas. Las anulaciones son exclusivas del Administrador.
+
+---
+
+# ENTREGA FINAL
+
+## Perfiles finales
+- **Administrador**: panel completo (CRUDs, catálogos, consulta de operaciones y reportes).
+- **Vendedor** (el "usuario final"): hace la venta de principio a fin y obtiene el **recibo**.
+- **Bodeguero**: entradas, inventario y sus consultas.
+
+## Quitar "Eliminar" de los CRUD
+En Empleados, Proveedores y Productos ya **no hay botón ni acción de eliminar**. Para dar de baja se
+usa baja lógica: activar/desactivar (empleados y proveedores) y descontinuar (productos). Los
+descuentos de un producto descontinuado pasan a estado **Inactivo** (no se borran).
+
+## Recibo en PDF (`recibo.php`, `assets/js/pdf.js`)
+`recibo.php` muestra el recibo de una venta **Completada** (datos de la venta, productos, total,
+pagos y cambio). El Vendedor solo ve sus recibos; el Administrador, todos. El botón **Descargar
+PDF** usa **jsPDF 1.2.4 + AutoTable 2.3.2** (archivos locales en `libs/jspdf/`, cargados con
+`<script src>`). Los datos salen de PHP con `json_encode` y se arma el PDF con
+`new jsPDF()`, `pdf.text(...)`, `pdf.autoTable(columnas, datos, {...})` y `pdf.save(...)`.
+`assets/js/pdf.js` tiene el helper `descargarPDF(...)` que reutilizan los reportes. Al completar una
+venta, el sistema abre el recibo automáticamente.
+
+## Reportes (`admin/reportes.php`, `api/reportes.php`, `funciones/reportes.php`)
+Módulo parametrizable del Administrador. Se elige un tipo de reporte y sus filtros, y se genera el
+informe en pantalla (nombre, filtros, fecha, usuario, tabla y totales) con botón Descargar PDF. Los
+10 reportes: ventas por periodo, top N productos, top N clientes, ventas por vendedor, inventario,
+entradas por proveedor, anulaciones, ajustes, empleados y descuentos. Las fechas (hoy, semana,
+quincena, mes, rango) se resuelven en el servidor; el ordenamiento se limita a listas blancas de
+columnas; todas las consultas son preparadas y sin marcadores repetidos. El **Vendedor** y el
+**Bodeguero** tienen su versión acotada dentro de **Consultas** (sus ventas / las entradas) con
+filtro por rango de fechas y Descargar PDF.
+
+## Buscadores
+Cada listado del Administrador (empleados, proveedores, productos, clientes) tiene un buscador que
+filtra en el servidor con `LIKE` y consulta preparada, y filtro por estado donde aplica.
+
+## Catálogos (`admin/catalogos.php`, `api/catalogos.php`, `funciones/catalogos.php`)
+El Administrador elige una tabla de catálogo de una **lista permitida fija** (cargo, categoria,
+talla, color, tipo_documento, genero, tipo_descuento, metodo_pago y los estado_*). El nombre real de
+la tabla **nunca viene del usuario**: solo manda una clave que se valida contra la lista. Puede
+listar (con buscador), crear y editar. Se valida nombre obligatorio, único y con el largo máximo del
+SQL. Los valores que el código usa por su nombre (Activo, Inactivo, Pendiente, Completada, Anulada,
+Disponible, Agotado, Descontinuado, los métodos de pago base, etc.) **no se pueden renombrar**, solo
+se pueden agregar valores nuevos.
+
+## Consulta de operaciones (`admin/operaciones.php`, `api/operaciones.php`, `funciones/operaciones.php`)
+Las tablas de operaciones (venta, detalle_venta, pago, anulacion_venta, entrada_mercancia,
+detalle_entrada, ajuste_inventario, inventario) son **solo de consulta**: tienen buscador y, para las
+ventas, un detalle con sus productos y pagos.
+
+> **Decisión de diseño (inmutabilidad):** estas tablas **no** tienen CRUD de edición/borrado a
+> propósito. Se generan desde sus propios flujos de negocio (una venta se arma en el módulo de
+> ventas, una entrada en el de mercancía, un ajuste en inventario) y **una venta completada es
+> inmutable** (no puede modificarse ni anularse, según el manual). Permitir editarlas a mano
+> rompería la coherencia del stock, los totales y el historial. Por eso aquí solo se consultan.

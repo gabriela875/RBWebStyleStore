@@ -99,40 +99,40 @@ y mensajes tal cual. Al terminar cada módulo, actualizar `docs/GUIA_CODIGO.md`.
 
 # ENTREGA FINAL — Plan por bloques
 
-- [ ] 14. Bloque 1: base de la entrega final
-  - [ ] 14.1 Encabezado de integrantes en todos los archivos de stylestore-php (salvo libs/); reglas de comentarios en steering; pasada de comentarios (solo comentarios, sin tocar código)
-  - [ ] 14.2 Mover CAMBIOS_BD.md a docs/; borrar libs/PHPMailer/README.md; borrar placeholder libs/jspdf/pdf
-  - [ ] 14.3 Corregir marcadores repetidos (descontarStock :c1/:c2 y cualquier otro); errores de BD con mensaje real en MODO_DESARROLLO + error_log en todos los api/
-  - [ ] 14.4 Quitar "eliminar" de Empleados, Proveedores y Productos (UI, api y funciones)
-  - [ ] 14.5 Baja lógica de proveedores: estado_proveedor + proveedor.id_Estado_Prov; selectores filtran Activos; bd_stylestore.sql + migracion_final.sql + docs/CAMBIOS_BD.md
+- [x] 14. Bloque 1: base de la entrega final
+  - [x] 14.1 Encabezado de integrantes en todos los archivos de stylestore-php (salvo libs/); reglas de comentarios en steering; pasada de comentarios (solo comentarios, sin tocar código)
+  - [x] 14.2 Mover CAMBIOS_BD.md a docs/; borrar libs/PHPMailer/README.md; borrar placeholder libs/jspdf/pdf
+  - [x] 14.3 Corregir marcadores repetidos (descontarStock :c1/:c2 y cualquier otro); errores de BD con mensaje real en MODO_DESARROLLO + error_log en todos los api/
+  - [x] 14.4 Quitar "eliminar" de Empleados, Proveedores y Productos (UI, api y funciones)
+  - [x] 14.5 Baja lógica de proveedores: estado_proveedor + proveedor.id_Estado_Prov; selectores filtran Activos; bd_stylestore.sql + migracion_final.sql + docs/CAMBIOS_BD.md
   - _Requisitos: 11, 12, 13, 14_
 
-- [ ] 15. Bloque 2: recibo en PDF y flujo del vendedor
-  - [ ] 15.1 assets/js/pdf.js (helper jsPDF/AutoTable)
-  - [ ] 15.2 recibo.php (HTML + Descargar PDF), solo ventas Completadas, protegido por dueño/admin
-  - [ ] 15.3 Abrir recibo al completar venta; botón "Ver recibo" en historial
-  - [ ] 15.4 Verificar flujo completo del vendedor
+- [x] 15. Bloque 2: recibo en PDF y flujo del vendedor
+  - [x] 15.1 assets/js/pdf.js (helper jsPDF/AutoTable)
+  - [x] 15.2 recibo.php (HTML + Descargar PDF), solo ventas Completadas, protegido por dueño/admin
+  - [x] 15.3 Abrir recibo al completar venta; botón "Ver recibo" en historial
+  - [x] 15.4 Verificar flujo completo del vendedor
   - _Requisitos: 15_
 
-- [ ] 16. Bloque 3: reportes con PDF
-  - [ ] 16.1 funciones/reportes.php (10 reportes, consultas preparadas, orden lista blanca, rangos de fecha)
-  - [ ] 16.2 api/reportes.php (validación servidor, permisos)
-  - [ ] 16.3 admin/reportes.php (selector + filtros + tabla + totales + Descargar PDF)
-  - [ ] 16.4 Versión acotada en vendedor/consultas.php y bodeguero/consultas.php con rango de fechas y PDF
+- [x] 16. Bloque 3: reportes con PDF
+  - [x] 16.1 funciones/reportes.php (10 reportes, consultas preparadas, orden lista blanca, rangos de fecha)
+  - [x] 16.2 api/reportes.php (validación servidor, permisos)
+  - [x] 16.3 admin/reportes.php (selector + filtros + tabla + totales + Descargar PDF)
+  - [x] 16.4 Versión acotada en vendedor/consultas.php y bodeguero/consultas.php con rango de fechas y PDF
   - _Requisitos: 16_
 
-- [ ] 17. Bloque 4: buscadores, CRUD de clientes y descuentos
-  - [ ] 17.1 Buscadores (LIKE preparado + filtro por estado) en los listados del admin
-  - [ ] 17.2 Clientes: crear + editar + buscar
-  - [ ] 17.3 Descuentos: crear + editar + desactivar desde Productos
+- [x] 17. Bloque 4: buscadores, CRUD de clientes y descuentos
+  - [x] 17.1 Buscadores (LIKE preparado + filtro por estado) en los listados del admin
+  - [x] 17.2 Clientes: crear + editar + buscar
+  - [x] 17.3 Descuentos: crear + editar + desactivar desde Productos
   - _Requisitos: 17, 18_
 
-- [ ] 18. Bloque 5: catálogos y consulta de operaciones
-  - [ ] 18.1 funciones/catalogos.php + api/catalogos.php + admin/catalogos.php (lista blanca, valores protegidos)
-  - [ ] 18.2 api/operaciones.php + admin/operaciones.php (solo consulta con buscador y detalle)
+- [x] 18. Bloque 5: catálogos y consulta de operaciones
+  - [x] 18.1 funciones/catalogos.php + api/catalogos.php + admin/catalogos.php (lista blanca, valores protegidos)
+  - [x] 18.2 api/operaciones.php + admin/operaciones.php (solo consulta con buscador y detalle)
   - _Requisitos: 19_
 
-- [ ] 19. Bloque 6: documentación
-  - [ ] 19.1 Actualizar docs/GUIA_CODIGO.md (incluida la decisión de operaciones inmutables) y docs/GUIA_EJECUCION.md
-  - [ ] 19.2 Entregar la lista de DELETE del código
+- [x] 19. Bloque 6: documentación
+  - [x] 19.1 Actualizar docs/GUIA_CODIGO.md (incluida la decisión de operaciones inmutables) y docs/GUIA_EJECUCION.md
+  - [x] 19.2 Entregar la lista de DELETE del código
   - _Requisitos: 11_
