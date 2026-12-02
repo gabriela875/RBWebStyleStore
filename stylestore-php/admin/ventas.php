@@ -41,6 +41,7 @@ require __DIR__ . '/../includes/encabezado.php';
 </div>
 
 <script>
+const BASE_URL = '<?= $base ?>';
 const API_V = '<?= $base ?>/api/ventas.php';
 function escV(t){ const d=document.createElement('div'); d.textContent=t??''; return d.innerHTML; }
 function dineroV(v){ return '$' + Number(v||0).toLocaleString('es-CO'); }
@@ -56,8 +57,11 @@ async function cargarVentas() {
     if (!r.ok) { tbody.innerHTML = '<tr><td colspan="7" class="sin-datos">Error al cargar</td></tr>'; return; }
     if (r.datos.length === 0) { tbody.innerHTML = '<tr><td colspan="7" class="sin-datos">Sin ventas</td></tr>'; return; }
     tbody.innerHTML = r.datos.map(v => {
-        const acc = v.Estado === 'Pendiente'
-            ? `<button class="btn-tabla-peligro" onclick="anular(${v.id_Venta})">Anular</button>` : '';
+        let acc = '';
+        if (v.Estado === 'Pendiente')
+            acc = `<button class="btn-tabla-peligro" onclick="anular(${v.id_Venta})">Anular</button>`;
+        else if (v.Estado === 'Completada')
+            acc = `<a class="btn-tabla" href="${BASE_URL}/recibo.php?id=${v.id_Venta}">Ver recibo</a>`;
         return `<tr>
             <td>${v.id_Venta}</td><td>${escV(v.Fecha_hora)}</td><td>${escV(v.Cliente)}</td>
             <td>${escV(v.Empleado)}</td><td>${dineroV(v.Total)}</td><td>${badgeVenta(v.Estado)}</td>

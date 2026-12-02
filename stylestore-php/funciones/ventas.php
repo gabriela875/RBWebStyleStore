@@ -267,6 +267,7 @@ function anularVenta($pdo, $idVenta, $motivo, $idEmpleado) {
 function buscarVenta($pdo, $idVenta) {
     $stmt = $pdo->prepare("SELECT v.*, ev.Nombre AS Estado,
                                   CONCAT(c.Nombre,' ',c.Apellido) AS Cliente,
+                                  c.Num_Documento AS ClienteDocumento,
                                   CONCAT(e.Nombre,' ',e.Apellido) AS Empleado
                            FROM venta v
                            JOIN estado_venta ev ON ev.id_Estado_Venta = v.id_Estado_Venta
@@ -274,7 +275,9 @@ function buscarVenta($pdo, $idVenta) {
                            JOIN empleados e     ON e.id_Empleado = v.id_Empleado
                            WHERE v.id_Venta = :v");
     $stmt->execute([':v' => $idVenta]);
-    return $stmt->fetch() ?: null;
+    $fila = $stmt->fetch();
+    $stmt->closeCursor();
+    return $fila ?: null;
 }
 
 function detallesVenta($pdo, $idVenta) {

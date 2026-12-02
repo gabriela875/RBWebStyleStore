@@ -132,6 +132,7 @@
 </div>
 
 <script>
+const BASE_URL = '<?= $base ?>';
 const API_V = '<?= $base ?>/api/ventas.php';
 let idVentaActual = null;
 let idClienteActual = null;
@@ -278,8 +279,13 @@ function pintarResumen(v) {
 async function completarVenta() {
     const ok = await confirmar('Al completar, el stock se descuenta y la venta queda inmutable. ¿Continuar?', 'Completar venta');
     if (!ok) return;
+    const idGuardada = idVentaActual;
     const r = await enviarAccion(API_V, { accion: 'completar', id_Venta: idVentaActual });
-    if (r.ok) { await alertaExito(r.mensaje); location.reload(); } else { alertaError(r.mensaje); }
+    if (r.ok) {
+        await alertaExito(r.mensaje);
+        // Abro el recibo de la venta recien completada
+        window.location.href = BASE_URL + '/recibo.php?id=' + idGuardada;
+    } else { alertaError(r.mensaje); }
 }
 
 async function anularVenta() {

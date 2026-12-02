@@ -22,13 +22,14 @@ require __DIR__ . '/../includes/encabezado.php';
     <div class="card-titulo">Mis ventas</div>
     <div class="tabla-contenedor">
         <table class="tabla">
-            <thead><tr><th>#</th><th>Fecha</th><th>Cliente</th><th>Total</th><th>Estado</th></tr></thead>
-            <tbody id="t-ventas"><tr><td colspan="5" class="sin-datos">Cargando...</td></tr></tbody>
+            <thead><tr><th>#</th><th>Fecha</th><th>Cliente</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody id="t-ventas"><tr><td colspan="6" class="sin-datos">Cargando...</td></tr></tbody>
         </table>
     </div>
 </div>
 
 <script>
+const BASE_URL = '<?= $base ?>';
 const API_C = '<?= $base ?>/api/consultas.php';
 function escC(t){ const d=document.createElement('div'); d.textContent=t??''; return d.innerHTML; }
 function dineroC(v){ return '$' + Number(v||0).toLocaleString('es-CO'); }
@@ -37,9 +38,13 @@ function badgeC(e){ const c = e==='Completada'?'badge-completada':e==='Anulada'?
 (async () => {
     const r = await enviarAccion(API_C, { accion: 'mis_ventas' });
     const tb = document.getElementById('t-ventas');
-    if (!r.ok) { tb.innerHTML = `<tr><td colspan="5" class="sin-datos">${escC(r.mensaje||'Error')}</td></tr>`; return; }
-    if (r.datos.length === 0) { tb.innerHTML = '<tr><td colspan="5" class="sin-datos">No tienes ventas registradas</td></tr>'; return; }
-    tb.innerHTML = r.datos.map(v => `<tr><td>${v.id_Venta}</td><td>${escC(v.Fecha_hora)}</td><td>${escC(v.Cliente)}</td><td>${dineroC(v.Total)}</td><td>${badgeC(v.Estado)}</td></tr>`).join('');
+    if (!r.ok) { tb.innerHTML = `<tr><td colspan="6" class="sin-datos">${escC(r.mensaje||'Error')}</td></tr>`; return; }
+    if (r.datos.length === 0) { tb.innerHTML = '<tr><td colspan="6" class="sin-datos">No tienes ventas registradas</td></tr>'; return; }
+    tb.innerHTML = r.datos.map(v => {
+        const acc = v.Estado === 'Completada'
+            ? `<a class="btn-tabla" href="${BASE_URL}/recibo.php?id=${v.id_Venta}">Ver recibo</a>` : '';
+        return `<tr><td>${v.id_Venta}</td><td>${escC(v.Fecha_hora)}</td><td>${escC(v.Cliente)}</td><td>${dineroC(v.Total)}</td><td>${badgeC(v.Estado)}</td><td><div class="acciones">${acc}</div></td></tr>`;
+    }).join('');
 })();
 </script>
 
